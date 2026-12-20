@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { MIN_PASSWORD } from "@/lib/auth"
 import { getServiceClient } from "@/lib/server"
-import { getRequestSession } from "@/lib/api-session"
+import { collegeUserIds, endSessions, getRequestSession } from "@/lib/api-session"
 import { generateAdminUpdatedEmail } from "@/lib/email-templates"
 import { appBaseUrl, sendMail } from "@/lib/mailer"
 
@@ -117,12 +117,10 @@ export async function PUT(request: NextRequest) {
       )
     }
 
-    // Deactivating a college or changing its password signs out the college admin and every
-    // department admin of that college
+    // Changing the password signs out the college admin and its department admins. Deactivating
+    // the college signs out its teachers as well.
     if (is_active === false || password) {
-      const { data: deptAdmins } = await supabase.from('department_admins').select('id').eq('college_id', id)
-      const userIds = [id, ...(deptAdmins || []).map((a: { id: string }) => a.id)]
-      await supabase.from('user_sessions').delete().in('user_id', userIds)
+      await endSessions(supabase, await collegeUserIds(supabase, id, is_active === false))
     }
 
     // Send email notification if email is available

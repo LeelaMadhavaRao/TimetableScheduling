@@ -36,6 +36,30 @@ export async function getRequestSession(request: NextRequest, roles: UserRole[])
   return account && { userId: session.user_id, role }
 }
 
+type Db = ReturnType<typeof getServiceClient>
+
+/** The college administrator, its department administrators and, if asked, its teachers */
+export async function collegeUserIds(db: Db, collegeId: string, teachers: boolean): Promise<string[]> {
+  const ids = [collegeId]
+  for (const table of teachers ? ["department_admins", "faculty"] : ["department_admins"]) {
+    // In pages: the database returns at most 1000 rows at a time
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from(table).select("id").eq("college_id", collegeId).order("id").range(from, from + 999)
+      if (error) throw error
+      ids.push(...data.map((row) => row.id as string))
+      if (data.length < 1000) break
+    }
+  }
+  return ids
+}
+
+export async function endSessions(db: Db, userIds: string[]): Promise<void> {
+  for (let i = 0; i < userIds.length; i += 100) {
+    const { error } = await db.from("user_sessions").delete().in("user_id", userIds.slice(i, i + 100))
+    if (error) throw error
+  }
+}
+
 export function generateSessionToken(): string {
   const array = new Uint8Array(32)
   crypto.getRandomValues(array)

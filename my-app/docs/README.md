@@ -20,12 +20,14 @@ This documentation explains how the timetable scheduling system generates and op
 | 10 | [College Hierarchy & Enhanced ILP-GA](./10-college-hierarchy-and-enhanced-ilp-ga.md) | College/department roles, publishing & occupancy, baseline vs enhanced pipelines, measured results |
 | 11 | [User Guide & Complete Flow](./11-user-guide-and-complete-flow.md) | Every page explained, generating with and without enhancement, comparing, publishing, rescheduling, full architecture |
 | 12 | [Frontend–Backend Integration](./12-frontend-backend-integration.md) | Auth, environment, data access, edge-function and API contracts, generate → compare → publish integration |
+| 13 | [Product Comparison & Base Paper](./13-product-comparison-and-base-paper.md) | Competing products, 2025-2026 papers, the diagnosis / stress test / repair / fairness checks, benchmark results |
+| 14 | [Editing, Cover & Sharing](./14-editing-cover-and-sharing.md) | Import, drag-and-drop editing, leave and cover, share links, and the setup they need |
 
 ## 🎯 Quick Start
 
 ### Understanding the System
 
-0. New users: start with the **[User Guide & Complete Flow](./11-user-guide-and-complete-flow.md)**
+0. New users: start with **[Editing, Cover & Sharing](./14-editing-cover-and-sharing.md)**, then the **[User Guide & Complete Flow](./11-user-guide-and-complete-flow.md)** (written before the current Create page, so some button names differ)
 1. Start with **[Architecture Overview](./01-architecture-overview.md)** for the big picture
 2. Read **[Base Timetable Generation](./02-base-timetable-generation.md)** for core logic
 3. Explore **[ILP Solver](./03-ilp-solver-constraint-programming.md)** for constraint programming

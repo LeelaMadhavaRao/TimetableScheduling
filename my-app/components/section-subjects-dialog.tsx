@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Plus, Trash2 } from "lucide-react"
 import type { Section, Subject, Faculty } from "@/lib/database"
 import { getSupabaseBrowserClient } from "@/lib/client"
+import { saveError } from "@/lib/rows"
 
 interface SubjectWithFaculty extends Subject {
   subject_faculty?: { faculty: Faculty }[]
@@ -40,7 +41,7 @@ export function SectionSubjectsDialog({ section, subjects, open, onOpenChange }:
     const supabase = getSupabaseBrowserClient()
     const { data, error } = await supabase
       .from("section_subjects")
-      .select("*, subjects(*, subject_faculty(faculty(*))), faculty(*)")
+      .select("*, subjects(*, subject_faculty(faculty(id, code, name))), faculty(id, code, name)")
       .eq("section_id", section.id)
 
     if (!error && data) {
@@ -68,7 +69,7 @@ export function SectionSubjectsDialog({ section, subjects, open, onOpenChange }:
     })
 
     if (error) {
-      setErrorMsg("Error adding subject: " + error.message)
+      setErrorMsg(saveError(error, "This class already has this subject"))
       return
     }
 

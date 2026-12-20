@@ -1,5 +1,3 @@
-import { getSupabaseBrowserClient } from './client';
-
 // Types
 // admin            - system administrator: creates college administrator accounts
 // college_admin    - one per college: faculty, availability, classrooms, departments + their admins
@@ -139,82 +137,23 @@ export async function loginFaculty(code: string, phone: string): Promise<AuthRes
   }
 }
 
-// Validate session
-export async function validateSession(sessionToken: string): Promise<AuthResult> {
-  const supabase = getSupabaseBrowserClient();
-  
+// Validate session. `retry` means the check itself failed, so the session may still be good.
+export async function validateSession(sessionToken: string): Promise<AuthResult & { retry?: boolean }> {
   try {
-    const { data: session, error } = await supabase
-      .from('user_sessions')
-      .select('*')
-      .eq('session_token', sessionToken)
-      .gt('expires_at', new Date().toISOString())
-      .single();
-    
-    if (error || !session) {
-      return { success: false, message: 'Invalid or expired session' };
-    }
-    
-    // Get user data based on type
-    let user;
-    if (session.user_type === 'admin') {
-      const { data } = await supabase
-        .from('admin_users')
-        .select('id, username, name, email, is_active')
-        .eq('id', session.user_id)
-        .single();
-      user = data;
-    } else if (session.user_type === 'college_admin') {
-      const { data } = await supabase
-        .from('timetable_administrators')
-        .select('id, username, name, email, phone, institution_name, is_active')
-        .eq('id', session.user_id)
-        .single();
-      user = data;
-    } else if (session.user_type === 'department_admin') {
-      const { data } = await supabase
-        .from('department_admins')
-        .select('id, username, name, email, phone, department_id, college_id, is_active, departments(name, code), timetable_administrators(institution_name)')
-        .eq('id', session.user_id)
-        .single();
-      user = data;
-    } else if (session.user_type === 'faculty') {
-      const { data } = await supabase
-        .from('faculty')
-        .select('id, code, name')
-        .eq('id', session.user_id)
-        .single();
-      user = data;
-    }
-    
-    if (!user) {
-      return { success: false, message: 'User not found' };
-    }
-    
-    return {
-      success: true,
-      message: 'Session valid',
-      user,
-      session,
-      role: session.user_type as UserRole
-    };
+    const response = await fetch('/api/auth/session', { headers: { 'x-session-token': sessionToken } });
+    if (response.status >= 500) return { success: false, retry: true, message: 'The session could not be checked' };
+    return await response.json();
   } catch (err) {
     console.error('Session validation error:', err);
-    return { success: false, message: 'An error occurred' };
+    return { success: false, retry: true, message: 'No connection' };
   }
 }
 
 // Logout
 export async function logout(sessionToken: string): Promise<{ success: boolean }> {
-  const supabase = getSupabaseBrowserClient();
-  
   try {
-    await supabase
-      .from('user_sessions')
-      .delete()
-      .eq('session_token', sessionToken);
-    
-    return { success: true };
+    const response = await fetch('/api/auth/session', { method: 'DELETE', headers: { 'x-session-token': sessionToken } });
+    return { success: response.ok };
   } catch (err) {
     console.error('Logout error:', err);
     return { success: false };
@@ -263,19 +202,14 @@ export async function createTimetableAdministrator(
 
 // Get all College Administrators (System admin only)
 export async function getTimetableAdministrators(): Promise<CollegeAdmin[]> {
-  const supabase = getSupabaseBrowserClient();
-  
-  const { data, error } = await supabase
-    .from('timetable_administrators')
-    .select('id, username, name, email, phone, institution_name, is_active, created_by, last_login, created_at')
-    .order('created_at', { ascending: false });
-  
-  if (error) {
-    console.error('Get timetable admins error:', error);
+  try {
+    const response = await fetch('/api/timetable-administrator');
+    const result = await response.json();
+    return response.ok ? result.data : [];
+  } catch (err) {
+    console.error('Get timetable admins error:', err);
     return [];
   }
-  
-  return data || [];
 }
 
 // Update College Administrator
@@ -319,19 +253,10 @@ export async function updateTimetableAdministrator(
 
 // Delete College Administrator (cascades to the college's data)
 export async function deleteTimetableAdministrator(id: string): Promise<{ success: boolean; message: string }> {
-  const supabase = getSupabaseBrowserClient();
-  
   try {
-    const { error } = await supabase
-      .from('timetable_administrators')
-      .delete()
-      .eq('id', id);
-    
-    if (error) {
-      return { success: false, message: error.message };
-    }
-    
-    return { success: true, message: 'Deleted successfully' };
+    const response = await fetch(`/api/timetable-administrator?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const result = await response.json();
+    return { success: response.ok, message: result.message || 'Request failed' };
   } catch (err) {
     console.error('Delete timetable admin error:', err);
     return { success: false, message: 'An error occurred' };
@@ -341,21 +266,6 @@ export async function deleteTimetableAdministrator(id: string): Promise<{ succes
 // ------------------------------------------------------------------
 // Department administrators (managed by the college administrator)
 // ------------------------------------------------------------------
-
-export async function getDepartmentAdmins(collegeId: string): Promise<DepartmentAdmin[]> {
-  const supabase = getSupabaseBrowserClient();
-  const { data, error } = await supabase
-    .from('department_admins')
-    .select('id, username, name, email, phone, department_id, college_id, is_active, last_login, created_at, departments(name, code)')
-    .eq('college_id', collegeId)
-    .order('created_at', { ascending: true });
-
-  if (error) {
-    console.error('Get department admins error:', error);
-    return [];
-  }
-  return data || [];
-}
 
 export async function saveDepartmentAdmin(
   data: {
@@ -418,6 +328,8 @@ export function getStoredSessionToken(): string | null {
     return null;
   }
 }
+
+export const MIN_PASSWORD = 8;
 
 export const ROLE_HOME: Record<UserRole, string> = {
   admin: '/dashboard/admin',

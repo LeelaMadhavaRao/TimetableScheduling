@@ -100,8 +100,6 @@ CREATE INDEX IF NOT EXISTS idx_department_admins_college ON department_admins(co
 CREATE INDEX IF NOT EXISTS idx_department_admins_username ON department_admins(username);
 
 ALTER TABLE department_admins ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Allow all operations on department_admins" ON department_admins;
-CREATE POLICY "Allow all operations on department_admins" ON department_admins FOR ALL USING (true) WITH CHECK (true);
 
 -- Sessions now carry the two new roles ('timetable_admin' kept for old rows)
 ALTER TABLE user_sessions DROP CONSTRAINT IF EXISTS user_sessions_user_type_check;

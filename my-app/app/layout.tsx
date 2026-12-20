@@ -1,5 +1,5 @@
 import type React from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { AuthProvider } from "@/contexts/AuthContext"
@@ -17,26 +17,14 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Timetable Scheduling System",
-  description: "Advanced automated timetable generation using ILP and GA optimization",
+  description: "Create, edit and share clash-free college timetables",
   generator: "v0.app",
-  icons: {
-    icon: [
-      {
-        url: "/icon-light-32x32.png",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/icon-dark-32x32.png",
-        media: "(prefers-color-scheme: dark)",
-      },
-      {
-        url: "/icon.svg",
-        type: "image/svg+xml",
-      },
-    ],
-    apple: "/apple-icon.png",
-  },
+  icons: { icon: "/icon.svg", apple: "/icon-512.png" },
+  // Lets phones add the app to the home screen (see app/manifest.ts)
+  appleWebApp: { capable: true, title: "Timetable", statusBarStyle: "black-translucent" },
 }
+
+export const viewport: Viewport = { themeColor: "#0f172a" }
 
 export default function RootLayout({
   children,

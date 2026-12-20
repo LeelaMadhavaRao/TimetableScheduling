@@ -1,0 +1,5 @@
+{
+  "extends": "../experiments/tsconfig.json",
+  "compilerOptions": { "outDir": "../.tests-build", "rootDir": "..", "lib": ["ES2022", "DOM"] },
+  "include": ["./*.ts"]
+}

@@ -70,14 +70,24 @@ export function FacultyDialog({ faculty, departments, trigger }: FacultyDialogPr
     }
 
     const supabase = getSupabaseBrowserClient()
-    // An unselected department is NULL, not "" (department_id is a UUID column)
-    const payload = { ...formData, department_id: formData.department_id || null }
+    // Empty fields are NULL, not "": department_id is a UUID, and two teachers without an email
+    // would otherwise count as having the same one
+    const payload = {
+      ...formData,
+      code: formData.code.trim(),
+      name: formData.name.trim(),
+      email: formData.email.trim() || null,
+      phone: formData.phone.trim() || null,
+      department_id: formData.department_id || null,
+    }
+    const explain = (error: { code?: string; message: string }) =>
+      error.code !== "23505" ? error.message : error.message.includes("email") ? "Another teacher already has this email address" : "This faculty code is already in use. Add a suffix, for example your department code"
 
     if (faculty) {
       const { error } = await supabase.from("faculty").update(payload).eq("id", faculty.id)
 
       if (error) {
-        setErrorMsg("Error updating faculty: " + error.message)
+        setErrorMsg(explain(error))
         setLoading(false)
         return
       }
@@ -86,7 +96,7 @@ export function FacultyDialog({ faculty, departments, trigger }: FacultyDialogPr
       const { error } = await supabase.from("faculty").insert(insertData)
 
       if (error) {
-        setErrorMsg("Error creating faculty: " + error.message)
+        setErrorMsg(explain(error))
         setLoading(false)
         return
       }
@@ -182,7 +192,7 @@ export function FacultyDialog({ faculty, departments, trigger }: FacultyDialogPr
                 }}
                 className={phoneError ? "border-red-500" : ""}
               />
-              {phoneError && <p className="text-xs text-red-400">{phoneError}</p>}
+              {phoneError ? <p className="text-xs text-red-400">{phoneError}</p> : <p className="text-xs text-slate-400">The teacher signs in with the faculty code and this number. Without it they cannot sign in.</p>}
             </div>
             {errorMsg && <p className="text-sm text-red-400 mt-2">{errorMsg}</p>}
           </div>

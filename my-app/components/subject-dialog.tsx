@@ -20,6 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Plus } from "lucide-react"
 import type { Subject, Department, Faculty } from "@/lib/database"
 import { getSupabaseBrowserClient } from "@/lib/client"
+import { saveError } from "@/lib/rows"
 import { RULES } from "@/lib/timetable"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/AuthContext"
@@ -72,7 +73,7 @@ export function SubjectDialog({ subject, departments, faculty, trigger }: Subjec
     if (subject) {
       const { error } = await supabase.from("subjects").update(payload).eq("id", subject.id)
       if (error) {
-        alert("Error updating subject: " + error.message)
+        alert(saveError(error, "A subject with this code already exists in your college"))
         setLoading(false)
         return
       }
@@ -80,7 +81,7 @@ export function SubjectDialog({ subject, departments, faculty, trigger }: Subjec
       const insertData = { ...payload, college_id: collegeId, created_by: user?.id ?? null }
       const { data, error } = await supabase.from("subjects").insert(insertData).select().single()
       if (error) {
-        alert("Error creating subject: " + error.message)
+        alert(saveError(error, "A subject with this code already exists in your college"))
         setLoading(false)
         return
       }

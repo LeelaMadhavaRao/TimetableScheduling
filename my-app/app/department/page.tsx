@@ -1,149 +1,148 @@
-import { getSupabaseServerClient, requireDepartmentAdmin } from "@/lib/server"
-import { StatsCard } from "@/components/stats-card"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { BookOpen, Layers, Calendar, CalendarCheck, Users, FlaskConical } from "lucide-react"
 import Link from "next/link"
+import { ArrowRight, Check, Eye, FileSpreadsheet, Pencil, ShieldCheck, UserCheck, Wand2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import ClickSpark from "@/components/ClickSpark"
+import { getSupabaseServerClient, requireDepartmentAdmin } from "@/lib/server"
 
-const WORKFLOW = [
-  { title: "Create Subjects", text: "Add your department's theory and lab subjects and map the faculty (from any department of the college) who can teach them." },
-  { title: "Setup Sections", text: "Create sections with student counts and assign each subject with its faculty member." },
-  { title: "Generate", text: "Pick the sections to schedule. Choose Before Enhancement (baseline ILP + weighted GA) or After Enhancement (Relaxed-ILP seeding + SCPX + NSGA-II); run both to compare the evaluation metrics." },
-  { title: "Publish", text: "Publishing commits the timetable: those faculty and room periods become unavailable to other departments, and faculty see it in their portal." },
-]
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
-export default async function DepartmentDashboardPage() {
+export default async function DepartmentHomePage() {
   const supabase = await getSupabaseServerClient()
   const admin = await requireDepartmentAdmin()
-  const departmentId = admin.departmentId
-  const collegeId = admin.collegeId
 
-  const [subjects, sections, jobs, committed] = await Promise.all([
-    supabase.from("subjects").select("*", { count: "exact", head: true }).eq("department_id", departmentId),
-    supabase.from("sections").select("*", { count: "exact", head: true }).eq("department_id", departmentId),
+  const [teachers, subjects, sections, jobs, publishedJobs] = await Promise.all([
+    supabase.from("faculty").select("id", { count: "exact", head: true }).eq("college_id", admin.collegeId),
+    supabase.from("subjects").select("*", { count: "exact", head: true }).eq("department_id", admin.departmentId),
+    supabase.from("sections").select("id, name, section_subjects(id)").eq("department_id", admin.departmentId).order("name"),
     supabase
       .from("timetable_jobs")
-      .select("id, status, algorithm_mode, run_type, is_published, created_at, section_ids, metrics")
-      .eq("department_id", departmentId)
+      .select("id, status, message, run_type, is_published, published_at, created_at, section_ids")
+      .eq("department_id", admin.departmentId)
       .order("created_at", { ascending: false })
-      .limit(8),
-    supabase
-      .from("committed_timetable")
-      .select("id", { count: "exact", head: true })
-      .eq("college_id", collegeId)
-      .neq("department_id", departmentId),
+      .limit(6),
+    supabase.from("timetable_jobs").select("section_ids").eq("department_id", admin.departmentId).eq("is_published", true),
   ])
 
+  const classes = (sections.data || []) as { id: string; name: string; section_subjects: { id: string }[] | null }[]
+  const empty = classes.filter((s) => !s.section_subjects?.length)
+  const published = new Set((publishedJobs.data || []).flatMap((j) => (j.section_ids || []) as string[]))
+  const live = classes.filter((s) => published.has(s.id))
   const recent = jobs.data || []
-  const published = recent.filter((j) => j.is_published)
+  // The draft to continue with: the newest one that is later than what is published, or that
+  // covers a class which has no published timetable yet
+  const waiting = classes.filter((s) => !published.has(s.id))
+  const firstPublished = recent.findIndex((j) => j.is_published)
+  const draft = recent.find((j, i) => j.status === "completed" && !j.is_published && !j.published_at && (firstPublished === -1 || i < firstPublished || waiting.some((s) => j.section_ids?.includes(s.id))))
+  const noTimetable = waiting.filter((s) => !draft?.section_ids?.includes(s.id))
+
+  const setUp = classes.length > 0 && empty.length === 0
+  const steps = [
+    {
+      done: setUp,
+      title: "Add your classes and subjects",
+      text: classes.length === 0 ? "Import one Excel sheet, or add them by hand." : empty.length > 0 ? `${empty.map((s) => s.name).slice(0, 4).join(", ")}${empty.length > 4 ? ` and ${empty.length - 4} more` : ""} ${empty.length === 1 ? "has" : "have"} no subjects yet.` : `${plural(classes.length, "class", "classes")} and ${plural(subjects.count || 0, "subject")} are ready.`,
+      href: "/department/import",
+      action: "Import from Excel",
+      other: { href: "/department/sections", label: "Add by hand" },
+    },
+    {
+      done: setUp && noTimetable.length === 0,
+      title: "Create the timetable",
+      text: setUp && noTimetable.length > 0 && noTimetable.length < classes.length ? `${noTimetable.map((s) => s.name).slice(0, 4).join(", ")}${noTimetable.length > 4 ? ` and ${noTimetable.length - 4} more` : ""} ${noTimetable.length === 1 ? "has" : "have"} no timetable yet.` : "Choose the classes and press one button.",
+      href: "/department/generate",
+      action: "Create timetable",
+    },
+    {
+      done: !!draft?.message?.startsWith("Edited by hand") || (live.length > 0 && live.length === classes.length),
+      title: "Adjust it",
+      text: "Drag classes to new times. Only moves that break no rule are offered.",
+      href: draft ? `/department/editor?job=${draft.id}` : "/department/editor",
+      action: "Open the editor",
+    },
+    {
+      done: classes.length > 0 && live.length === classes.length,
+      title: "Publish and share",
+      text: live.length === 0 ? "Teachers see it in their portal, students through a link." : `${live.length} of ${plural(classes.length, "class", "classes")} published.`,
+      href: draft ? `/department/editor?job=${draft.id}` : "/timetable",
+      action: draft ? "Review and publish" : "Share or print",
+    },
+  ]
+  const next = steps.findIndex((s) => !s.done)
+
+  const checklist = (
+    <ol className="space-y-3">
+      {steps.map((s, i) => (
+        <li key={s.title} aria-current={i === next ? "step" : undefined} className={`flex flex-wrap items-center gap-4 rounded-lg border p-4 ${i === next ? "border-blue-400 bg-blue-500/15" : "border-slate-700 bg-slate-800/50"}`}>
+          <span className={`flex size-9 shrink-0 items-center justify-center rounded-full font-semibold text-white ${s.done ? "bg-emerald-600" : i === next ? "bg-blue-600" : "bg-slate-700"}`}>{s.done ? <Check className="size-5" aria-label="Done" /> : i + 1}</span>
+          <div className="min-w-56 flex-1">
+            <h2 className="font-semibold text-white">{s.title}</h2>
+            <p className="text-sm text-slate-300">{s.text}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {s.other && i === next && <Button asChild variant="outline"><Link href={s.other.href}>{s.other.label}</Link></Button>}
+            <Button asChild variant={i === next ? "default" : "outline"}><Link href={s.href}>{s.action}{i === next && <ArrowRight />}</Link></Button>
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+  // Once everything is published this comes first: it is what people return for
+  const dayToDay = (
+    <section>
+      <h2 className="mb-3 font-semibold text-white">Day to day</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { href: "/department/cover", label: "A teacher is away", text: "Find cover for today", icon: UserCheck },
+          { href: "/department/editor", label: "Change a class", text: "Move, swap or lock", icon: Pencil },
+          { href: "/department/assurance", label: "Check or repair", text: "Weak points, long absences", icon: ShieldCheck },
+          { href: "/timetable", label: "Share or print", text: "Link, Excel, PDF, calendar", icon: Eye },
+        ].map(({ href, label, text, icon: Icon }) => (
+          <Link key={href} href={href} className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-800/50 p-4 hover:border-blue-400">
+            <Icon className="mt-0.5 size-5 shrink-0 text-blue-400" />
+            <span><span className="block font-medium text-white">{label}</span><span className="text-sm text-slate-400">{text}</span></span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-white mb-2">{admin?.departmentCode || "Department"} Dashboard</h1>
-        <p className="text-slate-300">{admin?.departmentName || "Manage your department's subjects, sections and timetables"}</p>
+        <h1 className="text-3xl font-bold text-white mb-1">{admin.departmentName || "Department"}</h1>
+        <p className="text-slate-300">{next === -1 ? "Everything is published. Use the shortcuts below for day-to-day changes." : `Next: ${steps[next].title.toLowerCase()}`}</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatsCard title="Subjects" value={subjects.count || 0} icon={BookOpen} description="Owned by this department" />
-        <StatsCard title="Sections" value={sections.count || 0} icon={Layers} description="Classes of this department" />
-        <StatsCard title="Published" value={published.length} icon={CalendarCheck} description="Committed timetables" />
-        <StatsCard title="Booked by Others" value={committed.count || 0} icon={Users} description="Slots other departments committed" />
-      </div>
+      {teachers.count === 0 && (
+        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-amber-100">Your college has no teachers yet. Ask the college administrator to add them first.</p>
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-xl">
-          <CardHeader>
-            <CardTitle className="text-white">Quick Actions</CardTitle>
-            <CardDescription className="text-slate-300">Department administration</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {[
-              { href: "/department/subjects", label: "Manage Subjects", icon: BookOpen, color: "#8b5cf6" },
-              { href: "/department/sections", label: "Manage Sections", icon: Layers, color: "#ec4899" },
-              { href: "/timetable", label: "View Timetables", icon: CalendarCheck, color: "#3b82f6" },
-            ].map(({ href, label, icon: Icon, color }) => (
-              <Link key={href} href={href} className="block">
-                <ClickSpark sparkColor={color} sparkSize={10} sparkRadius={15} sparkCount={8} duration={400}>
-                  <Button variant="outline" className="w-full justify-start bg-slate-700/50 border-slate-600 text-white hover:bg-slate-700 hover:border-blue-500/50">
-                    <Icon className="w-4 h-4 mr-2" />
-                    {label}
-                  </Button>
-                </ClickSpark>
-              </Link>
-            ))}
-            <Link href="/department/generate" className="block">
-              <ClickSpark sparkColor="#22c55e" sparkSize={12} sparkRadius={18} sparkCount={10} duration={450}>
-                <Button className="w-full justify-start bg-success hover:bg-success/90 text-white">
-                  <Calendar className="w-4 h-4 mr-2" />
-                  Generate Timetable
-                </Button>
-              </ClickSpark>
-            </Link>
-          </CardContent>
-        </Card>
+      {next === -1 ? <>{dayToDay}{checklist}</> : <>{checklist}{dayToDay}</>}
 
-        <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-xl">
-          <CardHeader>
-            <CardTitle className="text-white">Recent Runs</CardTitle>
-            <CardDescription className="text-slate-300">Baseline and enhanced generations of this department</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {recent.length === 0 ? (
-              <div className="text-center py-8 text-slate-300">
-                <FlaskConical className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                <p>No timetables generated yet</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {recent.map((job) => (
-                  <div key={job.id} className="flex items-center justify-between p-3 rounded-lg bg-slate-700/40 border border-slate-600">
-                    <div>
-                      <p className="text-white text-sm font-medium">
-                        {job.run_type === "reschedule" ? "Reschedule" : job.algorithm_mode === "enhanced" ? "After enhancement" : "Before enhancement"}
-                        {job.is_published && <span className="ml-2 text-xs text-emerald-400">● published</span>}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {job.section_ids?.length || 0} section(s) • {job.status}
-                        {job.metrics?.final?.quality !== undefined && ` • Q ${Number(job.metrics.final.quality).toFixed(3)}`}
-                        {" • "}{new Date(job.created_at).toLocaleString()}
-                      </p>
-                    </div>
-                    {(job.status === "completed" || job.status === "base_complete") && (
-                      <Link href={`/timetable?job=${job.id}`}>
-                        <Button size="sm" variant="outline" className="border-slate-600 text-slate-200">View</Button>
-                      </Link>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      {recent.length > 0 && (
+        <section>
+          <h2 className="mb-3 font-semibold text-white">Recent timetables</h2>
+          <ul className="divide-y divide-slate-700 rounded-lg border border-slate-700 bg-slate-800/50">
+            {recent.map((j) => {
+              const Icon = j.message === "Edited by hand" ? Pencil : j.run_type === "reschedule" ? ShieldCheck : Wand2
+              return (
+                <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                  <span className="flex items-center gap-3 text-sm">
+                    <Icon className="size-4 text-slate-400" />
+                    <span className="text-white">{j.message === "Edited by hand" ? "Edited by hand" : j.run_type === "reschedule" ? "Repair" : "Generated"}, {plural(j.section_ids?.length || 0, "class", "classes")}</span>
+                    <span className="text-slate-400">{when(j.created_at)}</span>
+                    {j.is_published && <span className="text-emerald-300">Published</span>}
+                    {j.status === "failed" && <span className="text-red-300">Failed</span>}
+                  </span>
+                  {j.status === "completed" && <Button asChild size="sm" variant="outline"><Link href={`/department/editor?job=${j.id}`}>Open</Link></Button>}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
-      <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-xl">
-        <CardHeader>
-          <CardTitle className="text-white">Workflow</CardTitle>
-          <CardDescription className="text-slate-300">From subjects to a published, clash-free timetable</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {WORKFLOW.map((step, i) => (
-              <div key={step.title} className="flex gap-4">
-                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white font-semibold ${i >= 2 ? "bg-emerald-500" : "bg-blue-500"}`}>
-                  {i + 1}
-                </div>
-                <div>
-                  <h4 className="font-semibold text-white mb-1">{step.title}</h4>
-                  <p className="text-sm text-slate-300">{step.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      {setUp && <p className="text-sm text-slate-400">Teaching changed? <Link href="/department/import" className="inline-flex items-center gap-1 text-blue-300 underline-offset-4 hover:underline"><FileSpreadsheet className="size-4" />Import the sheet again</Link>. Only the differences are written.</p>}
     </div>
   )
 }

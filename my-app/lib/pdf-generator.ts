@@ -116,22 +116,15 @@ export async function generateTimetablePDF(
 
     doc.text(`Generated: ${date} | Time: ${time}`, 15, 42)
 
-    // Type badge with better styling
-    const badgeX = 260
-    const badgeY = 38
-    const badgeColor = isOptimized ? [16, 185, 129] : [245, 158, 11]
-    doc.setFillColor(badgeColor[0], badgeColor[1], badgeColor[2])
-    doc.roundedRect(badgeX, badgeY, 30, 7, 1.5, 1.5, "F")
-    doc.setTextColor(255, 255, 255)
-    doc.setFontSize(8)
-    doc.setFont("helvetica", "bold")
-    doc.text(isOptimized ? "OPTIMIZED" : "BASE", badgeX + 15, badgeY + 5, { align: "center" })
-
-    // Job ID info
-    doc.setFontSize(7)
-    doc.setFont("helvetica", "normal")
-    doc.setTextColor(150, 170, 200)
-    doc.text(`Job ID: ${jobId.slice(0, 12)}...`, badgeX, badgeY + 10)
+    // Only an unfinished timetable needs a mark
+    if (!isOptimized) {
+      doc.setFillColor(245, 158, 11)
+      doc.roundedRect(247, 37, 35, 7, 1.5, 1.5, "F")
+      doc.setTextColor(255, 255, 255)
+      doc.setFontSize(8)
+      doc.setFont("helvetica", "bold")
+      doc.text("FIRST STAGE", 264.5, 42, { align: "center" })
+    }
 
     // Create timetable grid
     const timetableData: TimetableData = {}
@@ -176,7 +169,7 @@ export async function generateTimetablePDF(
               const isLab = slot.subjects.subject_type === "lab"
               // Show faculty name along with code
               const facultyInfo = `${slot.faculty.name} (${slot.faculty.code})`
-              const cellContent = `${slot.subjects.code}\n${slot.subjects.name.substring(0, 20)}\n${facultyInfo}\n${slot.classrooms.name}`
+              const cellContent = `${slot.subjects.code}\n${slot.subjects.name.substring(0, 32)}\n${facultyInfo}\n${slot.classrooms.name}`
 
               row.push({
                 content: cellContent,
@@ -316,7 +309,7 @@ export async function generateTimetablePDF(
   })
 
   // Save the PDF
-  const fileName = `timetable_${isOptimized ? "optimized" : "base"}_${jobId.slice(0, 8)}_${Date.now()}.pdf`
+  const fileName = `${jobId === "timetable" ? "timetable" : `timetable-${jobId.slice(0, 8)}`}.pdf`
   doc.save(fileName)
 
   return fileName

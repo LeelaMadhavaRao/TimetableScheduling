@@ -171,37 +171,25 @@ ALTER TABLE timetable_optimized ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies (Allow all operations for authenticated users - adjust based on your auth requirements)
 -- Departments
-CREATE POLICY "Allow all operations on departments" ON departments FOR ALL USING (true) WITH CHECK (true);
 
 -- Faculty
-CREATE POLICY "Allow all operations on faculty" ON faculty FOR ALL USING (true) WITH CHECK (true);
 
 -- Faculty Availability
-CREATE POLICY "Allow all operations on faculty_availability" ON faculty_availability FOR ALL USING (true) WITH CHECK (true);
 
 -- Subjects
-CREATE POLICY "Allow all operations on subjects" ON subjects FOR ALL USING (true) WITH CHECK (true);
 
 -- Subject Faculty
-CREATE POLICY "Allow all operations on subject_faculty" ON subject_faculty FOR ALL USING (true) WITH CHECK (true);
 
 -- Classrooms
-CREATE POLICY "Allow all operations on classrooms" ON classrooms FOR ALL USING (true) WITH CHECK (true);
 
 -- Academic Years
-CREATE POLICY "Allow all operations on academic_years" ON academic_years FOR ALL USING (true) WITH CHECK (true);
 
 -- Sections
-CREATE POLICY "Allow all operations on sections" ON sections FOR ALL USING (true) WITH CHECK (true);
 
 -- Section Subjects
-CREATE POLICY "Allow all operations on section_subjects" ON section_subjects FOR ALL USING (true) WITH CHECK (true);
 
 -- Timetable Jobs
-CREATE POLICY "Allow all operations on timetable_jobs" ON timetable_jobs FOR ALL USING (true) WITH CHECK (true);
 
 -- Timetable Base
-CREATE POLICY "Allow all operations on timetable_base" ON timetable_base FOR ALL USING (true) WITH CHECK (true);
 
 -- Timetable Optimized
-CREATE POLICY "Allow all operations on timetable_optimized" ON timetable_optimized FOR ALL USING (true) WITH CHECK (true);

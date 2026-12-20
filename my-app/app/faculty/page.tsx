@@ -21,9 +21,12 @@ import {
   BookOpen,
   Building,
   AlertCircle,
-  Users
+  Users,
+  CalendarPlus
 } from "lucide-react";
 import ClickSpark from "@/components/ClickSpark";
+import { FacultyLeave } from "@/components/faculty-leave";
+import { saveFile, safeName, toCalendar } from "@/lib/timetable-export";
 
 // Days and periods configuration
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -149,6 +152,18 @@ export default function FacultyDashboardPage() {
       loadTimetable();
     }
   }, [authorized, facultyUser, loadTimetable]);
+
+  const addToCalendar = () => {
+    const slots = timetableSlots.map(s => ({
+      id: s.id, section_id: s.section_id, faculty_id: s.faculty_id, classroom_id: s.classroom_id,
+      day_of_week: s.day_of_week, start_period: s.start_period, end_period: s.end_period,
+      sections: s.sections ?? null, classrooms: s.classrooms ?? null, faculty: null,
+      subjects: s.subjects ? { ...s.subjects, subject_type: s.subjects.subject_type ?? 'theory' } : null,
+    }));
+    const name = facultyUser?.name ?? 'My timetable';
+    const file = toCalendar(slots, 'faculty', `${name} timetable`, new Date().toLocaleDateString('en-CA'));
+    saveFile(new Blob([file], { type: 'text/calendar' }), `${safeName(name)}.ics`);
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -279,7 +294,7 @@ export default function FacultyDashboardPage() {
 
         {/* Timetable Card */}
         <Card className="bg-slate-800/50 border-slate-700">
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <CardTitle className="text-white flex items-center gap-2">
                 <Clock className="h-5 w-5 text-emerald-400" />
@@ -289,6 +304,13 @@ export default function FacultyDashboardPage() {
                 Combined timetable from all departments
               </CardDescription>
             </div>
+            <div className="flex flex-wrap gap-2">
+            {hasTimetable && (
+              <Button variant="outline" onClick={addToCalendar}>
+                <CalendarPlus />
+                Add to my calendar
+              </Button>
+            )}
             <Select value={selectedDay} onValueChange={setSelectedDay}>
               <SelectTrigger className="w-[150px] bg-slate-800 border-slate-700 text-white">
                 <SelectValue placeholder="Filter by day" />
@@ -302,6 +324,7 @@ export default function FacultyDashboardPage() {
                 ))}
               </SelectContent>
             </Select>
+            </div>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -471,6 +494,7 @@ export default function FacultyDashboardPage() {
             </CardContent>
           </Card>
         )}
+        <FacultyLeave />
       </main>
     </div>
   );

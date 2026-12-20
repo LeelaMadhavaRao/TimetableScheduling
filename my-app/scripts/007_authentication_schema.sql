@@ -104,21 +104,25 @@ ALTER TABLE timetable_administrators ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_sessions ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies
-CREATE POLICY "Allow all operations on admin_users" ON admin_users FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on timetable_administrators" ON timetable_administrators FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on user_sessions" ON user_sessions FOR ALL USING (true) WITH CHECK (true);
 
 -- =============================================
 -- Insert Default Admin User
--- Username: admin, Password: admin123 (hashed)
+-- Username: admin
 -- =============================================
-INSERT INTO admin_users (username, password_hash, name, email)
-VALUES (
-  'admin',
-  crypt('admin123', gen_salt('bf')),
-  'System Administrator',
-  'admin@timetable.edu'
-) ON CONFLICT (username) DO NOTHING;
+-- CHOOSE THE SYSTEM ADMINISTRATOR'S PASSWORD HERE before running (at least 8 characters).
+-- Nothing happens if an administrator already exists.
+DO $$
+DECLARE
+  v_password TEXT := 'CHOOSE-A-PASSWORD';
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM admin_users) THEN
+    IF v_password = 'CHOOSE-A-' || 'PASSWORD' OR length(v_password) < 8 THEN
+      RAISE EXCEPTION 'Choose the system administrator password first: search this script for CHOOSE-A-PASSWORD';
+    END IF;
+    INSERT INTO admin_users (username, password_hash, name, email)
+    VALUES ('admin', crypt(v_password, gen_salt('bf')), 'System Administrator', 'admin@timetable.edu');
+  END IF;
+END $$;
 
 -- =============================================
 -- Function to verify password

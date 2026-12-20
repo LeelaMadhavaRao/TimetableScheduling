@@ -63,6 +63,7 @@ export default function RegistrationRequestsPage() {
   const [rejectionReason, setRejectionReason] = useState("")
   const [isProcessing, setIsProcessing] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
+  const [notice, setNotice] = useState("")
 
   const fetchRequests = async (status: string = "pending") => {
     setIsLoading(true)
@@ -113,6 +114,7 @@ export default function RegistrationRequestsPage() {
       if (data.success) {
         // Refresh the list
         await fetchRequests(selectedTab)
+        setNotice(data.message)
         setShowApproveDialog(false)
         setSelectedRequest(null)
       } else {
@@ -152,6 +154,7 @@ export default function RegistrationRequestsPage() {
       if (data.success) {
         // Refresh the list
         await fetchRequests(selectedTab)
+        setNotice(data.message)
         setShowRejectDialog(false)
         setSelectedRequest(null)
         setRejectionReason("")
@@ -208,6 +211,8 @@ export default function RegistrationRequestsPage() {
           </h1>
           <p className="text-slate-300">Review and manage timetable administrator registration requests</p>
         </div>
+
+        {notice && <p role="status" className="mb-4 rounded-md border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p>}
 
         {/* Tabs */}
         <Tabs value={selectedTab} onValueChange={(v) => setSelectedTab(v as typeof selectedTab)} className="space-y-4">
@@ -395,7 +400,7 @@ export default function RegistrationRequestsPage() {
                 </div>
                 <div className="p-3 bg-green-500/10 border border-green-500/30 rounded-md">
                   <p className="text-sm text-green-400">
-                    This will create a new College Administrator account with the provided credentials.
+                    This will create a new College Administrator account. They sign in with the username above and the password they chose.
                   </p>
                 </div>
               </div>

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { UserPlus, Loader2, CheckCircle2, Mail, Phone, Building, User, Lock, MessageSquare } from "lucide-react"
+import { MIN_PASSWORD } from "@/lib/auth"
 import { Card } from "@/components/ui/card"
 
 export function RegistrationRequestDialog() {
@@ -66,8 +67,8 @@ export function RegistrationRequestDialog() {
       return false
     }
 
-    if (formData.password.length < 6) {
-      setErrorMessage("Password must be at least 6 characters")
+    if (formData.password.length < MIN_PASSWORD) {
+      setErrorMessage(`Password must be at least ${MIN_PASSWORD} characters`)
       return false
     }
 

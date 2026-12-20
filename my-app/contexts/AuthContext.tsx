@@ -45,7 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const result = await validateSession(sessionToken);
+      // A failed check (no connection, server restarting) says nothing about the session: try again
+      let result = await validateSession(sessionToken);
+      for (let wait = 1000; result.retry && wait <= 4000; wait *= 2) {
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        result = await validateSession(sessionToken);
+      }
 
       if (result.success && result.user && result.role) {
         setUser(result.user);
@@ -54,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         // Invalid session: drop the token but remember the role, so the user is sent back to
         // the right login page
-        localStorage.removeItem(SESSION_KEY);
+        if (!result.retry) localStorage.removeItem(SESSION_KEY);
         setUser(null);
         setRole(null);
         setSession(null);
@@ -80,9 +85,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(SESSION_KEY, sessionToken);
     localStorage.setItem(ROLE_KEY, userRole);
 
-    // Also set cookies for server-side access (with Secure and SameSite flags)
-    document.cookie = `${SESSION_KEY}=${sessionToken}; path=/; max-age=${24 * 60 * 60}; SameSite=Lax; Secure`;
-    document.cookie = `${ROLE_KEY}=${userRole}; path=/; max-age=${24 * 60 * 60}; SameSite=Lax; Secure`;
+    // Also set cookies for server-side access. Browsers drop Secure cookies on plain http (e.g. a
+    // college server reached by its IP address), so the flag is only set on https.
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${SESSION_KEY}=${sessionToken}; path=/; max-age=${24 * 60 * 60}; SameSite=Lax${secure}`;
+    document.cookie = `${ROLE_KEY}=${userRole}; path=/; max-age=${24 * 60 * 60}; SameSite=Lax${secure}`;
 
     await refreshSession();
   };

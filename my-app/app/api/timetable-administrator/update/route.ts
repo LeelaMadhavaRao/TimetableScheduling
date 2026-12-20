@@ -1,33 +1,17 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getSupabaseServerClient } from "@/lib/server"
+import { MIN_PASSWORD } from "@/lib/auth"
+import { getServiceClient } from "@/lib/server"
+import { getRequestSession } from "@/lib/api-session"
 import { generateAdminUpdatedEmail } from "@/lib/email-templates"
 import { appBaseUrl, sendMail } from "@/lib/mailer"
 
 // Update timetable administrator (System Admin only)
 export async function PUT(request: NextRequest) {
   try {
-    const supabase = await getSupabaseServerClient()
+    const supabase = getServiceClient()
 
-    // Get admin credentials from cookies
-    const cookies = request.cookies
-    const sessionToken = cookies.get('timetable_session_token')?.value
-
-    if (!sessionToken) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 }
-      )
-    }
-
-    // Validate session and get user role
-    const { data: session } = await supabase
-      .from('user_sessions')
-      .select('user_id, user_type')
-      .eq('session_token', sessionToken)
-      .gt('expires_at', new Date().toISOString())
-      .single()
-
-    if (!session || session.user_type !== 'admin') {
+    const session = await getRequestSession(request, ['admin'])
+    if (!session) {
       return NextResponse.json(
         { success: false, message: "Only system administrators can update college administrators" },
         { status: 403 }
@@ -88,6 +72,10 @@ export async function PUT(request: NextRequest) {
     if (is_active !== undefined) {
       updateData.is_active = is_active
       updatedFields.push('Account Status')
+    }
+
+    if (password && String(password).length < MIN_PASSWORD) {
+      return NextResponse.json({ success: false, message: `The password needs at least ${MIN_PASSWORD} characters` }, { status: 400 })
     }
 
     // Handle password update

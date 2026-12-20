@@ -3,7 +3,7 @@ import { SubjectList } from "@/components/subject-list"
 import { SubjectDialog } from "@/components/subject-dialog"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { BookOpen, ArrowLeft, Info } from "lucide-react"
+import { BookOpen, ArrowLeft, FileSpreadsheet, Info } from "lucide-react"
 import Link from "next/link"
 import ClickSpark from "@/components/ClickSpark"
 
@@ -21,7 +21,7 @@ export default async function SubjectsPage() {
     .eq("department_id", departmentId)
     .order("name")
   const { data: departments } = await supabase.from("departments").select("*").eq("id", departmentId)
-  const { data: faculty } = await supabase.from("faculty").select("*").eq("college_id", collegeId).eq("is_active", true).order("name")
+  const { data: faculty } = await supabase.from("faculty").select("id, code, name, department_id, college_id, is_active, created_at, updated_at").eq("college_id", collegeId).eq("is_active", true).order("name")
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -47,7 +47,10 @@ export default async function SubjectsPage() {
             </div>
           </div>
         </div>
-        <SubjectDialog departments={departments || []} faculty={faculty || []} />
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link href="/department/import"><FileSpreadsheet />Import from Excel</Link></Button>
+          <SubjectDialog departments={departments || []} faculty={faculty || []} />
+        </div>
       </div>
 
       <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:border-blue-500/50">

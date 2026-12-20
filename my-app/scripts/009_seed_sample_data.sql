@@ -1,3 +1,6 @@
+-- WARNING: old test data, for a throw-away database only. It deletes the system administrator and
+-- creates one with a well-known password. Never run it on a database that people use.
+
 -- Seed Script: Sample data for multi-tenant timetable scheduling
 -- This creates sample admin, timetable administrators, and complete scheduling data
 -- Run AFTER 008_add_created_by_columns.sql

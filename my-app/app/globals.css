@@ -134,3 +134,14 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Printed timetables: one sheet each, no dark background */
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+@media print {
+  html, body {
+    background: #fff !important;
+  }
+}

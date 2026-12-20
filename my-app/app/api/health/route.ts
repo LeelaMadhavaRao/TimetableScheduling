@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { getSupabaseServerClient } from "@/lib/server"
+import { getServiceClient, getSupabaseServerClient } from "@/lib/server"
 
 export async function GET() {
   const checks: Record<string, { status: string; message?: string }> = {}
@@ -15,6 +15,18 @@ export async function GET() {
     }
   } catch (err) {
     checks.db = { status: "unhealthy", message: String(err) }
+  }
+
+  // Signing in and saving need the server key; a missing or wrong one would otherwise only show at sign-in
+  try {
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      checks.signIn = { status: "unhealthy", message: "SUPABASE_SERVICE_ROLE_KEY is not set" }
+    } else {
+      const { error } = await getServiceClient().from("user_sessions").select("id").limit(1)
+      checks.signIn = error ? { status: "unhealthy", message: "The server key was refused" } : { status: "healthy" }
+    }
+  } catch {
+    checks.signIn = { status: "unhealthy", message: "The server key could not be checked" }
   }
 
   try {

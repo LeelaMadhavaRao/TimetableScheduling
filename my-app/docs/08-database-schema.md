@@ -359,19 +359,18 @@ WHERE tb.section_id = :section_id
 ORDER BY tb.day_of_week, tb.start_period;
 ```
 
-## Row Level Security (RLS)
+## Who can read and change what
 
-Multi-tenant isolation:
+Set by [`scripts/026_lock_down_access.sql`](../scripts/026_lock_down_access.sql). The browser sends its session token in the `x-session-token` header; the function `app_scope()` turns it into a role, college and department, and every Row Level Security policy uses that. Without a valid session nothing is visible except the list of academic years.
 
-```sql
--- Enable RLS
-ALTER TABLE sections ENABLE ROW LEVEL SECURITY;
+| Tables | Read | Change |
+|---|---|---|
+| `departments`, `classrooms`, `faculty`, `faculty_availability` | own college (a teacher sees only their own record) | college administrator |
+| `subjects`, `subject_faculty`, `sections`, `section_subjects` | own college | administrator of that department |
+| `timetable_jobs`, `timetable_base`, `timetable_optimized`, `committed_timetable` | published: own college. Drafts: own department and the college administrator | app server and edge functions only |
+| Accounts, sessions, registrations, leave, cover, share links, notifications | app server only | app server only |
 
--- Policy: Users can only see their own data
-CREATE POLICY "Users can only access their own sections" ON sections
-  FOR ALL
-  USING (created_by = current_setting('app.current_user_id')::uuid);
-```
+`faculty.phone` (the teacher's sign-in secret) and `faculty.email` cannot be read with the browser key. `select("*")` on `faculty` is refused, so name the columns. New tables start closed.
 
 ## Data Types Reference
 

@@ -9,9 +9,9 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Plus, Trash2, UserPlus, KeyRound, Loader2, CheckCircle, XCircle, Pencil } from "lucide-react"
+import { Plus, Trash2, UserPlus, UserMinus, Loader2, CheckCircle, XCircle, Pencil } from "lucide-react"
 import { getSupabaseBrowserClient } from "@/lib/client"
-import { saveDepartmentAdmin, deleteDepartmentAdmin } from "@/lib/auth"
+import { MIN_PASSWORD, saveDepartmentAdmin, deleteDepartmentAdmin } from "@/lib/auth"
 
 export interface DepartmentRow {
   id: string
@@ -121,7 +121,7 @@ export function DepartmentManager({ collegeId, departments }: DepartmentManagerP
   }
 
   const removeAccount = async (row: DepartmentRow) => {
-    if (!row.admin) return
+    if (!row.admin || !confirm(`Remove the account "${row.admin.username}"? The department and its timetables stay. To only block sign-in, use Deactivate.`)) return
     const result = await deleteDepartmentAdmin(row.admin.id)
     if (!result.success) setError(result.message)
     else {
@@ -196,8 +196,8 @@ export function DepartmentManager({ collegeId, departments }: DepartmentManagerP
                         <Button size="sm" variant="outline" className="border-slate-600 text-slate-200" onClick={() => toggleActive(row)}>
                           {row.admin.is_active ? "Deactivate" : "Activate"}
                         </Button>
-                        <Button size="sm" variant="outline" className="border-red-500/50 text-red-400" title="Remove account" onClick={() => removeAccount(row)}>
-                          <KeyRound className="w-4 h-4" />
+                        <Button size="sm" variant="outline" className="border-red-500/50 text-red-400" title="Remove account" aria-label={`Remove the account ${row.admin.username}`} onClick={() => removeAccount(row)}>
+                          <UserMinus className="w-4 h-4" />
                         </Button>
                       </>
                     ) : (
@@ -262,7 +262,7 @@ export function DepartmentManager({ collegeId, departments }: DepartmentManagerP
               </div>
               <div className="grid gap-2">
                 <Label className="text-slate-300">Password {account.id && "(optional)"}</Label>
-                <Input type="password" required={!account.id} minLength={6} value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} className="bg-slate-800 border-slate-700 text-white" />
+                <Input type="password" required={!account.id} minLength={MIN_PASSWORD} value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} className="bg-slate-800 border-slate-700 text-white" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="grid gap-2">

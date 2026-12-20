@@ -288,6 +288,8 @@ CREATE INDEX IF NOT EXISTS idx_notification_logs_sent_at ON notification_logs(se
 
 -- ============================================================
 -- 5. ROW LEVEL SECURITY (RLS)
+--    No policies here: the tables stay closed to the browser until
+--    026_lock_down_access.sql adds the right ones.
 -- ============================================================
 ALTER TABLE departments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE faculty ENABLE ROW LEVEL SECURITY;
@@ -308,24 +310,6 @@ ALTER TABLE registration_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notification_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notification_config ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow all operations on departments" ON departments FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on faculty" ON faculty FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on faculty_availability" ON faculty_availability FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on subjects" ON subjects FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on subject_faculty" ON subject_faculty FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on classrooms" ON classrooms FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on academic_years" ON academic_years FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on sections" ON sections FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on section_subjects" ON section_subjects FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on timetable_jobs" ON timetable_jobs FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on timetable_base" ON timetable_base FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on timetable_optimized" ON timetable_optimized FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on admin_users" ON admin_users FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on timetable_administrators" ON timetable_administrators FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on user_sessions" ON user_sessions FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on registration_requests" ON registration_requests FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on notification_logs" ON notification_logs FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on notification_config" ON notification_config FOR ALL USING (true) WITH CHECK (true);
 
 -- ============================================================
 -- 6. DATABASE FUNCTIONS
@@ -378,7 +362,6 @@ RETURNS JSON AS $$
 DECLARE
   v_request RECORD;
   v_new_admin_id UUID;
-  v_temp_password TEXT;
 BEGIN
   SELECT * INTO v_request
   FROM registration_requests
@@ -396,15 +379,13 @@ BEGIN
     RETURN json_build_object('success', false, 'message', 'Email already exists');
   END IF;
 
-  v_temp_password := 'TT' || SUBSTRING(MD5(RANDOM()::TEXT) FROM 1 FOR 6);
-
   INSERT INTO timetable_administrators (
     username, name, email, phone, institution_name,
     password_hash, is_active, created_by
   ) VALUES (
     v_request.username, v_request.full_name, v_request.email,
     v_request.phone, v_request.institution_name,
-    crypt(v_temp_password, gen_salt('bf', 8)),
+    v_request.requested_password, -- already hashed when the request was made
     true, p_admin_id
   ) RETURNING id INTO v_new_admin_id;
 
@@ -418,13 +399,12 @@ BEGIN
     'admin_id', v_new_admin_id,
     'username', v_request.username,
     'email', v_request.email,
-    'name', v_request.full_name,
-    'temp_password', v_temp_password
+    'name', v_request.full_name
   );
 END;
 $$ LANGUAGE plpgsql;
 
-COMMENT ON FUNCTION approve_registration_request IS 'Approves a registration request and creates a timetable administrator account with a generated temporary password.';
+COMMENT ON FUNCTION approve_registration_request IS 'Approves a registration request and creates the college administrator account with the password chosen at registration.';
 
 -- Reject registration request
 CREATE OR REPLACE FUNCTION reject_registration_request(
@@ -456,13 +436,20 @@ $$ LANGUAGE plpgsql;
 -- ============================================================
 -- 7. DEFAULT ADMIN USER
 -- ============================================================
-INSERT INTO admin_users (username, password_hash, name, email)
-VALUES (
-  'admin',
-  crypt('admin123', gen_salt('bf')),
-  'System Administrator',
-  'admin@timetable.edu'
-) ON CONFLICT (username) DO NOTHING;
+-- CHOOSE THE SYSTEM ADMINISTRATOR'S PASSWORD HERE before running (at least 8 characters).
+-- Nothing happens if an administrator already exists.
+DO $$
+DECLARE
+  v_password TEXT := 'CHOOSE-A-PASSWORD';
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM admin_users) THEN
+    IF v_password = 'CHOOSE-A-' || 'PASSWORD' OR length(v_password) < 8 THEN
+      RAISE EXCEPTION 'Choose the system administrator password first: search this script for CHOOSE-A-PASSWORD';
+    END IF;
+    INSERT INTO admin_users (username, password_hash, name, email)
+    VALUES ('admin', crypt(v_password, gen_salt('bf')), 'System Administrator', 'admin@timetable.edu');
+  END IF;
+END $$;
 
 -- Academic years
 INSERT INTO academic_years (year_level, name) VALUES
@@ -489,11 +476,7 @@ ON CONFLICT (id) DO UPDATE SET
   allowed_mime_types = ARRAY['application/pdf'];
 
 -- Storage policies
-CREATE POLICY "Service role can manage faculty timetable PDFs"
-ON storage.objects FOR ALL
-USING (bucket_id = 'faculty-timetables')
-WITH CHECK (bucket_id = 'faculty-timetables');
-
+DROP POLICY IF EXISTS "Public can view faculty timetable PDFs" ON storage.objects;
 CREATE POLICY "Public can view faculty timetable PDFs"
 ON storage.objects FOR SELECT
 USING (bucket_id = 'faculty-timetables');
@@ -502,16 +485,12 @@ USING (bucket_id = 'faculty-timetables');
 -- 9. NOTIFICATION CONFIG
 -- ============================================================
 -- ⚠️  REPLACE the values below with your NEW Supabase project URL and service role key!
-INSERT INTO notification_config (id, supabase_url, service_role_key)
-VALUES (
-  1,
-  'https://rrngxjezixktfrbotaos.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJybmd4amV6aXhrdGZyYm90YW9zIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDYzNjEyMywiZXhwIjoyMTAwMjEyMTIzfQ.2JybwbrgLT2H3w6yatZRh6V9IeafDrXDbtO0W3Zxj1E'
-)
-ON CONFLICT (id) DO UPDATE SET
-  supabase_url = EXCLUDED.supabase_url,
-  service_role_key = EXCLUDED.service_role_key,
-  updated_at = NOW();
+-- Only needed for WhatsApp notifications. Never save this file with a real key in it: the
+-- service role key gives full access to the database. Type it into the SQL editor instead.
+-- INSERT INTO notification_config (id, supabase_url, service_role_key)
+-- VALUES (1, 'https://YOUR_PROJECT.supabase.co', 'YOUR_SERVICE_ROLE_KEY')
+-- ON CONFLICT (id) DO UPDATE SET supabase_url = EXCLUDED.supabase_url,
+--   service_role_key = EXCLUDED.service_role_key, updated_at = NOW();
 
 -- ============================================================
 -- 10. WHATSAPP NOTIFICATION TRIGGER (requires pg_net)

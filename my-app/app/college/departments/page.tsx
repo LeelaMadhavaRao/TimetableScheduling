@@ -1,4 +1,4 @@
-import { getSupabaseServerClient, requireCollegeAdminId } from "@/lib/server"
+import { getServiceClient, getSupabaseServerClient, requireCollegeAdminId } from "@/lib/server"
 import { DepartmentManager, type DepartmentRow } from "@/components/department-manager"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -11,7 +11,7 @@ export default async function DepartmentsPage() {
 
   const [{ data: departments }, { data: admins }, { data: faculty }, { data: sections }] = await Promise.all([
     supabase.from("departments").select("id, name, code").eq("college_id", collegeId).order("code"),
-    supabase.from("department_admins").select("id, username, name, email, phone, is_active, last_login, department_id").eq("college_id", collegeId),
+    getServiceClient().from("department_admins").select("id, username, name, email, phone, is_active, last_login, department_id").eq("college_id", collegeId),
     supabase.from("faculty").select("department_id").eq("college_id", collegeId),
     supabase.from("sections").select("department_id").eq("college_id", collegeId),
   ])

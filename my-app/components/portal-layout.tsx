@@ -9,6 +9,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "@/contexts/AuthContext"
 import { ROLE_HOME, ROLE_LOGIN, type UserRole } from "@/lib/auth"
 import ClickSpark from "@/components/ClickSpark"
+import { PasswordDialog } from "@/components/password-dialog"
 
 export interface PortalNavItem {
   href: string
@@ -83,7 +84,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-blue-500/20 bg-slate-900/90 backdrop-blur-xl shadow-2xl transition-all duration-300">
+      <header className="print:hidden sticky top-0 z-50 border-b border-blue-500/20 bg-slate-900/90 backdrop-blur-xl shadow-2xl transition-all duration-300">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between gap-4">
             {/* Logo */}
@@ -105,7 +106,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-0.5">
               {navItems.map((item) => {
                 const Icon = item.icon
                 const active = isActive(item.href)
@@ -122,16 +123,17 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
                           : "text-slate-300 hover:text-white hover:bg-blue-500/10 transition-all duration-200"
                       }
                     >
-                      <Icon className="w-4 h-4 mr-2" />
+                      <Icon className="w-4 h-4 hidden xl:inline" />
                       {item.label}
                     </Button>
                   </Link>
                 )
               })}
-              <div className="ml-4 pl-4 border-l border-blue-500/20 flex items-center gap-2">
-                <span title={displayName ?? undefined} className="text-sm text-slate-400 hidden xl:inline max-w-40 truncate whitespace-nowrap">
+              <div className="ml-2 pl-2 border-l border-blue-500/20 flex items-center gap-1 2xl:gap-2">
+                <span title={displayName ?? undefined} className="text-sm text-slate-400 hidden 2xl:inline max-w-40 truncate whitespace-nowrap">
                   {displayName}
                 </span>
+                <PasswordDialog />
                 <ClickSpark sparkColor="#ef4444" className="relative inline-block shrink-0">
                   <Button
                     variant="ghost"
@@ -139,7 +141,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
                     onClick={handleLogout}
                     className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
                   >
-                    <LogOut className="w-4 h-4 mr-2" />
+                    <LogOut className="w-4 h-4 hidden xl:inline" />
                     Logout
                   </Button>
                 </ClickSpark>
@@ -150,7 +152,8 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
             <Button
               variant="ghost"
               size="sm"
-              className="md:hidden text-white hover:text-blue-400 hover:bg-blue-500/10"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              className="lg:hidden text-white hover:text-blue-400 hover:bg-blue-500/10"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -160,7 +163,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-blue-500/20 bg-slate-900/95 backdrop-blur-xl animate-in slide-in-from-top-4 duration-300">
+          <div className="lg:hidden border-t border-blue-500/20 bg-slate-900/95 backdrop-blur-xl animate-in slide-in-from-top-4 duration-300">
             <div className="container mx-auto px-4 py-4 space-y-2">
               <div className="pb-2 mb-2 border-b border-blue-500/20">
                 <p className="text-sm font-medium text-white">{displayName}</p>
@@ -190,6 +193,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
                   </Link>
                 )
               })}
+              <PasswordDialog label="Change password" className="w-full justify-start text-slate-300 hover:text-white hover:bg-blue-500/10" />
               <Button
                 variant="ghost"
                 size="sm"
@@ -230,7 +234,8 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
       )}
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8 animate-in fade-in duration-500">
+      {/* No entrance animation here: it leaves a transform, which breaks position: fixed inside */}
+      <main className="container mx-auto px-4 py-8">
         {children}
       </main>
 

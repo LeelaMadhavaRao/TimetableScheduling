@@ -1,16 +1,17 @@
 "use client"
 
 import type React from "react"
-import { LayoutDashboard, Network, Users, Building, CalendarCheck } from "lucide-react"
+import { LayoutDashboard, Network, Users, Building, CalendarCheck, FileSpreadsheet } from "lucide-react"
 import { PortalLayout } from "@/components/portal-layout"
 import { useAuth } from "@/contexts/AuthContext"
 import type { CollegeAdmin } from "@/lib/auth"
 
 const NAV_ITEMS = [
-  { href: "/college", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/college", label: "Home", icon: LayoutDashboard },
   { href: "/college/departments", label: "Departments", icon: Network },
   { href: "/college/faculty", label: "Faculty", icon: Users },
   { href: "/college/classrooms", label: "Classrooms", icon: Building },
+  { href: "/college/import", label: "Import", icon: FileSpreadsheet },
   { href: "/college/timetables", label: "Timetables", icon: CalendarCheck, highlight: true },
 ]
 

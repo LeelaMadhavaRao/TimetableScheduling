@@ -9,8 +9,7 @@ import { Edit, Trash2, BookOpen, Search } from "lucide-react"
 import type { Section, Department, Subject, Faculty } from "@/lib/database"
 import { SectionDialog } from "./section-dialog"
 import { SectionSubjectsDialog } from "./section-subjects-dialog"
-import { getSupabaseBrowserClient } from "@/lib/client"
-import { useRouter } from "next/navigation"
+import { confirmAndDelete } from "@/lib/rows"
 
 interface SectionWithDetails extends Section {
   departments?: Department | null
@@ -35,41 +34,11 @@ export function SectionList({ sections: initialSections, departments, subjects }
   const [showSubjects, setShowSubjects] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const router = useRouter()
 
-  useEffect(() => {
-    const supabase = getSupabaseBrowserClient()
-
-    const channel = supabase
-      .channel("section-changes")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "sections" },
-        () => {
-          console.log("[Section] Database change detected")
-          router.refresh()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [router])
-
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this section?")) return
-
-    const supabase = getSupabaseBrowserClient()
-    const { error } = await supabase.from("sections").delete().eq("id", id)
-
-    if (error) {
-      setErrorMsg("Error deleting section: " + error.message)
-      return
-    }
-
-    setErrorMsg(null)
-    setSections(sections.filter((s) => s.id !== id))
+  const handleDelete = async (id: string, name: string) => {
+    const { deleted, error } = await confirmAndDelete("sections", id, name)
+    setErrorMsg(error)
+    if (deleted) setSections((rows) => rows.filter((row) => row.id !== id))
   }
 
   // Filter sections based on search query
@@ -130,6 +99,8 @@ export function SectionList({ sections: initialSections, departments, subjects }
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
                       <Button
+                        title="Subjects and teachers"
+                        aria-label={`Subjects and teachers: ${section.name}`}
                         variant="outline"
                         size="sm"
                         onClick={() => {
@@ -137,18 +108,18 @@ export function SectionList({ sections: initialSections, departments, subjects }
                           setShowSubjects(true)
                         }}
                       >
-                        <BookOpen className="w-4 h-4 text-black" />
+                        <BookOpen className="w-4 h-4 " />
                       </Button>
                       <SectionDialog
                         section={section}
                         departments={departments}
                         trigger={
-                          <Button variant="outline" size="sm">
-                            <Edit className="w-4 h-4 text-black" />
+                          <Button title="Edit" aria-label={`Edit: ${section.name}`} variant="outline" size="sm">
+                            <Edit className="w-4 h-4 " />
                           </Button>
                         }
                       />
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(section.id)}>
+                      <Button title="Delete" aria-label={`Delete: ${section.name}`} variant="outline" size="sm" onClick={() => handleDelete(section.id, section.name)}>
                         <Trash2 className="w-4 h-4 text-red-400" />
                       </Button>
                     </div>

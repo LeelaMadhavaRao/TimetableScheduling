@@ -17,11 +17,6 @@ ON CONFLICT (id) DO UPDATE SET
 
 -- Create storage policies for the bucket
 -- Policy 1: Allow service role to upload/delete PDFs
-CREATE POLICY "Service role can manage faculty timetable PDFs"
-ON storage.objects FOR ALL
-USING (bucket_id = 'faculty-timetables')
-WITH CHECK (bucket_id = 'faculty-timetables');
-
 -- Policy 2: Allow public read access to PDFs (for WhatsApp links)
 CREATE POLICY "Public can view faculty timetable PDFs"
 ON storage.objects FOR SELECT

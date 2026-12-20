@@ -160,13 +160,7 @@ ALTER TABLE timetable_administrators ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_sessions ENABLE ROW LEVEL SECURITY;
 
 -- Drop existing policies if they exist and recreate
-DROP POLICY IF EXISTS "Allow all operations on admin_users" ON admin_users;
-DROP POLICY IF EXISTS "Allow all operations on timetable_administrators" ON timetable_administrators;
-DROP POLICY IF EXISTS "Allow all operations on user_sessions" ON user_sessions;
 
-CREATE POLICY "Allow all operations on admin_users" ON admin_users FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on timetable_administrators" ON timetable_administrators FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all operations on user_sessions" ON user_sessions FOR ALL USING (true) WITH CHECK (true);
 
 -- =============================================
 -- Password verification function

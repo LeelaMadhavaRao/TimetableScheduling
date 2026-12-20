@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getSupabaseServerClient } from "@/lib/server"
+import { MIN_PASSWORD } from "@/lib/auth"
+import { getServiceClient } from "@/lib/server"
 import { getRequestSession } from "@/lib/api-session"
 
 // Department administrator accounts - managed by the college administrator.
 // Each department has exactly one account (department_admins.department_id is UNIQUE).
 
 async function collegeAdminOr403(request: NextRequest) {
-  const supabase = await getSupabaseServerClient()
-  const session = await getRequestSession(request, supabase, ['college_admin'])
+  const supabase = getServiceClient()
+  const session = await getRequestSession(request, ['college_admin'])
   return { supabase, collegeId: session?.userId || null }
 }
 
@@ -18,7 +19,7 @@ function forbidden() {
   )
 }
 
-async function hash(supabase: Awaited<ReturnType<typeof getSupabaseServerClient>>, password: string) {
+async function hash(supabase: ReturnType<typeof getServiceClient>, password: string) {
   const { data, error } = await supabase.rpc('hash_password', { input_password: password })
   if (error || !data) {
     console.error("Password hash error:", error)
@@ -39,8 +40,8 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
-    if (String(password).length < 6) {
-      return NextResponse.json({ success: false, message: "Password must be at least 6 characters" }, { status: 400 })
+    if (String(password).length < MIN_PASSWORD) {
+      return NextResponse.json({ success: false, message: `Password must be at least ${MIN_PASSWORD} characters` }, { status: 400 })
     }
 
     const { data: department } = await supabase
@@ -101,8 +102,8 @@ export async function PUT(request: NextRequest) {
     if (phone !== undefined) update.phone = phone || null
     if (is_active !== undefined) update.is_active = Boolean(is_active)
     if (password) {
-      if (String(password).length < 6) {
-        return NextResponse.json({ success: false, message: "Password must be at least 6 characters" }, { status: 400 })
+      if (String(password).length < MIN_PASSWORD) {
+        return NextResponse.json({ success: false, message: `Password must be at least ${MIN_PASSWORD} characters` }, { status: 400 })
       }
       const passwordHash = await hash(supabase, password)
       if (!passwordHash) {

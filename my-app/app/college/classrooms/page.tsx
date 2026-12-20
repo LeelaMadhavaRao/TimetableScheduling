@@ -3,7 +3,7 @@ import { ClassroomList } from "@/components/classroom-list"
 import { ClassroomDialog } from "@/components/classroom-dialog"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Building, ArrowLeft, Info } from "lucide-react"
+import { Building, ArrowLeft, FileSpreadsheet, Info } from "lucide-react"
 import Link from "next/link"
 import ClickSpark from "@/components/ClickSpark"
 
@@ -38,7 +38,10 @@ export default async function ClassroomsPage() {
             </div>
           </div>
         </div>
-        <ClassroomDialog />
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link href="/college/import?what=rooms"><FileSpreadsheet />Import from Excel</Link></Button>
+          <ClassroomDialog />
+        </div>
       </div>
 
       <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:border-blue-500/50">

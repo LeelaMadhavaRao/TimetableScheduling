@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth, useRequireAuth } from "@/contexts/AuthContext";
-import type { UserRole } from "@/lib/auth";
+import { MIN_PASSWORD, type UserRole } from "@/lib/auth";
 import { 
   getTimetableAdministrators, 
   createTimetableAdministrator, 
@@ -45,6 +45,7 @@ import {
   XCircle,
   UserPlus,
 } from "lucide-react";
+import { PasswordDialog } from '@/components/password-dialog';
 import ClickSpark from "@/components/ClickSpark";
 import Link from "next/link";
 
@@ -132,9 +133,10 @@ export default function AdminDashboardPage() {
         // Update existing admin
         const updateData: Parameters<typeof updateTimetableAdministrator>[1] = {
           name: formData.name,
-          email: formData.email || undefined,
-          phone: formData.phone || undefined,
-          institution_name: formData.institution_name || undefined
+          // Sent even when empty, so that a field can be cleared
+          email: formData.email,
+          phone: formData.phone,
+          institution_name: formData.institution_name
         };
         
         if (formData.password) {
@@ -192,6 +194,8 @@ export default function AdminDashboardPage() {
       const result = await deleteTimetableAdministrator(deleteAdmin.id);
       if (result.success) {
         await loadAdministrators();
+      } else {
+        alert(result.message);
       }
     } catch (err) {
       console.error(err);
@@ -200,6 +204,13 @@ export default function AdminDashboardPage() {
       setIsDeleteDialogOpen(false);
       setDeleteAdmin(null);
     }
+  };
+
+  const handleToggleActive = async (admin: TimetableAdministrator) => {
+    if (admin.is_active && !confirm(`Deactivate ${admin.institution_name || admin.name}? Its administrators and teachers are signed out and cannot sign in until you activate it again. Nothing is deleted.`)) return;
+    const result = await updateTimetableAdministrator(admin.id, { is_active: !admin.is_active });
+    if (!result.success) alert(result.message);
+    await loadAdministrators();
   };
 
   const handleLogout = async () => {
@@ -241,6 +252,7 @@ export default function AdminDashboardPage() {
                 <span className="hidden sm:inline">Registration Requests</span>
               </Button>
             </Link>
+            <PasswordDialog className="border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 h-9" />
             <ClickSpark sparkColor="#ef4444" className="relative inline-block shrink-0">
               <Button 
                 variant="outline" 
@@ -376,16 +388,23 @@ export default function AdminDashboardPage() {
                             <Button 
                               variant="outline" 
                               size="sm"
+                              title="Edit"
+                              aria-label={`Edit: ${admin.name}`}
                               onClick={() => handleOpenDialog(admin)}
                               className="border-slate-600 text-slate-300 hover:text-white hover:bg-slate-700"
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
                           </ClickSpark>
+                          <Button variant="outline" size="sm" onClick={() => handleToggleActive(admin)} className="border-slate-600 text-slate-300 hover:text-white hover:bg-slate-700">
+                            {admin.is_active ? "Deactivate" : "Activate"}
+                          </Button>
                           <ClickSpark sparkColor="#ef4444" className="relative inline-block shrink-0">
                             <Button 
                               variant="outline" 
                               size="sm"
+                              title="Delete"
+                              aria-label={`Delete: ${admin.name}`}
                               onClick={() => {
                                 setDeleteAdmin(admin);
                                 setIsDeleteDialogOpen(true);
@@ -458,6 +477,7 @@ export default function AdminDashboardPage() {
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     className="bg-slate-800 border-slate-700 text-white pr-10"
                     required={!editingAdmin}
+                    minLength={MIN_PASSWORD}
                   />
                   <button
                     type="button"

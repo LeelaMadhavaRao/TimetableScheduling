@@ -1,5 +1,8 @@
 // Email templates for timetable admin notifications
 
+/** Names and messages come from a public form, so they must not be able to add HTML */
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
 export interface AdminCreatedEmailData {
   adminName: string
   username: string
@@ -10,7 +13,6 @@ export interface AdminCreatedEmailData {
 export interface RequestApprovedEmailData {
   name: string
   username: string
-  password: string
   loginUrl: string
 }
 
@@ -50,15 +52,15 @@ export function generateAdminCreatedEmail(data: AdminCreatedEmailData): { subjec
       <h1>🎓 Welcome to Timetable Scheduling System</h1>
     </div>
     <div class="content">
-      <h2>Hello ${data.adminName},</h2>
+      <h2>Hello ${escapeHtml(data.adminName)},</h2>
       <p>Your College Administrator account has been successfully created by the System Administrator.</p>
       
       <p>You can now access the system to manage timetables, faculty schedules, and class assignments.</p>
       
       <div class="credentials">
         <h3>📧 Your Login Credentials</h3>
-        <p><strong>Username:</strong> ${data.username}</p>
-        <p><strong>Temporary Password:</strong> ${data.password}</p>
+        <p><strong>Username:</strong> ${escapeHtml(data.username)}</p>
+        <p><strong>Temporary Password:</strong> ${escapeHtml(data.password)}</p>
       </div>
       
       <div class="warning">
@@ -146,20 +148,15 @@ export function generateRequestApprovedEmail(data: RequestApprovedEmailData): { 
       <h1>🎉 Request Approved!</h1>
     </div>
     <div class="content">
-      <h2>Congratulations ${data.name}!</h2>
+      <h2>Congratulations ${escapeHtml(data.name)}!</h2>
       <p>Your request for College Administrator access has been <strong>approved</strong> by the System Administrator.</p>
       
       <p>Your account is now active and ready to use!</p>
       
       <div class="credentials">
         <h3>📧 Your Login Credentials</h3>
-        <p><strong>Username:</strong> ${data.username}</p>
-        <p><strong>Password:</strong> ${data.password}</p>
-      </div>
-      
-      <div class="warning">
-        <p><strong>⚠️ Important Security Notice:</strong></p>
-        <p>Please change your password immediately after your first login for security purposes.</p>
+        <p><strong>Username:</strong> ${escapeHtml(data.username)}</p>
+        <p><strong>Password:</strong> the one you chose when you registered</p>
       </div>
       
       <div style="text-align: center;">
@@ -197,9 +194,7 @@ Your request for College Administrator access has been approved by the System Ad
 
 Your Login Credentials:
 Username: ${data.username}
-Password: ${data.password}
-
-IMPORTANT: Please change your password immediately after your first login for security purposes.
+Password: the one you chose when you registered
 
 Login URL: ${data.loginUrl}
 
@@ -240,7 +235,7 @@ export function generateRequestRejectedEmail(data: RequestRejectedEmailData): { 
       <h1>Request Status Update</h1>
     </div>
     <div class="content">
-      <h2>Dear ${data.name},</h2>
+      <h2>Dear ${escapeHtml(data.name)},</h2>
       <p>Thank you for your interest in becoming a College Administrator.</p>
       
       <p>After careful review, we regret to inform you that your access request has not been approved at this time.</p>
@@ -248,7 +243,7 @@ export function generateRequestRejectedEmail(data: RequestRejectedEmailData): { 
       ${data.reason ? `
       <div class="reason">
         <h3>📝 Reason:</h3>
-        <p>${data.reason}</p>
+        <p>${escapeHtml(data.reason)}</p>
       </div>
       ` : ''}
       
@@ -324,7 +319,7 @@ export function generateAdminUpdatedEmail(data: AdminUpdatedEmailData): { subjec
       <h1>🔄 Account Information Updated</h1>
     </div>
     <div class="content">
-      <h2>Hello ${data.adminName},</h2>
+      <h2>Hello ${escapeHtml(data.adminName)},</h2>
       <p>Your College Administrator account details have been updated by the System Administrator.</p>
       
       <div class="update-box">
@@ -346,7 +341,7 @@ export function generateAdminUpdatedEmail(data: AdminUpdatedEmailData): { subjec
         <a href="${data.loginUrl}" class="button">Login to Dashboard</a>
       </div>
       
-      <p><strong>Your Username:</strong> ${data.username}</p>
+      <p><strong>Your Username:</strong> ${escapeHtml(data.username)}</p>
       
       <p>If you have any questions about these changes or did not expect this update, please contact the System Administrator.</p>
       

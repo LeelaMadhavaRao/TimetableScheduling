@@ -6,11 +6,10 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
-import { Play, Zap, CheckCircle, AlertCircle, Loader2, Eye, Download, Upload, Sparkles, History, Scale } from "lucide-react"
+import { Play, CheckCircle, AlertCircle, Loader2, Eye, Download, Pencil, Upload, Sparkles, History, Scale } from "lucide-react"
 import { getSupabaseBrowserClient } from "@/lib/client"
 import type { AlgorithmMode, TimetableJob } from "@/lib/database"
 import { generateTimetablePDF } from "@/lib/pdf-generator"
-import ClickSpark from "@/components/ClickSpark"
 import { useAuth } from "@/contexts/AuthContext"
 import { getStoredSessionToken, getUserScope } from "@/lib/auth"
 import { invokeEdgeFunction } from "@/lib/edge"
@@ -147,7 +146,7 @@ export function GenerateTimetable({ sections }: { sections: GeneratableSection[]
   const completedBaseline = latestBaseline?.status === "completed" ? latestBaseline : null
   const completedEnhanced = latestEnhanced?.status === "completed" ? latestEnhanced : null
   const publishedJobs = jobs.filter((j) => j.is_published)
-  const rescheduleRuns = jobs.filter((j) => j.run_type === "reschedule").slice(0, 3)
+  const rescheduleRuns = jobs.filter((j) => j.run_type === "reschedule" && j.message !== "Edited by hand").slice(0, 3)
 
   const toggle = (id: string) => {
     const next = new Set(selected)
@@ -218,7 +217,7 @@ export function GenerateTimetable({ sections }: { sections: GeneratableSection[]
     if (selected.size === 0) return setToastMessage("Select at least one section")
     try {
       const ok = await runPipeline(mode)
-      if (ok) setToastMessage(`${MODE_INFO[mode].title} run finished. Review the metrics, then publish.`)
+      if (ok) setToastMessage("Your timetable is ready below. Open it in the editor, or publish it as it is.")
     } finally {
       setRunning(null)
       setLiveJob(null)
@@ -315,6 +314,11 @@ export function GenerateTimetable({ sections }: { sections: GeneratableSection[]
         )}
         {(job.status === "completed" || job.status === "base_complete") && (
           <div className="flex flex-wrap gap-2">
+            {job.status === "completed" && (
+              <Button size="sm" onClick={() => router.push(`/department/editor?job=${job.id}`)}>
+                <Pencil className="w-3 h-3 mr-1" />Open in editor
+              </Button>
+            )}
             <Button size="sm" variant="outline" className="border-slate-600 text-slate-200" onClick={() => router.push(`/timetable?job=${job.id}`)}>
               <Eye className="w-3 h-3 mr-1" />View
             </Button>
@@ -377,8 +381,8 @@ export function GenerateTimetable({ sections }: { sections: GeneratableSection[]
       <Card className="p-6 bg-slate-800/50 border-slate-700">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
           <div>
-            <h3 className="font-semibold text-white">1. Select the classes to schedule</h3>
-            <p className="text-sm text-slate-400">Only these sections are generated; every other department&apos;s published timetable is respected.</p>
+            <h3 className="font-semibold text-white">1. Choose the classes</h3>
+            <p className="text-sm text-slate-400">Teachers and rooms already used by other published timetables are kept free.</p>
           </div>
           <div className="flex flex-wrap gap-2 md:justify-end">
             {/* Year shortcuts toggle every section of that year; combine them freely with the checkboxes */}
@@ -431,12 +435,23 @@ export function GenerateTimetable({ sections }: { sections: GeneratableSection[]
         )}
       </Card>
 
-      {/* 2. Mode */}
+      {/* 2. Create */}
       <Card className="p-6 bg-slate-800/50 border-slate-700 space-y-4">
-        <div>
-          <h3 className="font-semibold text-white">2. Choose the architecture</h3>
-          <p className="text-sm text-slate-400">Run each one on the same sections to measure the improvement proposed in the research paper.</p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="font-semibold text-white">2. Create the timetable</h3>
+            <p className="text-sm text-slate-400">
+              {selected.size === 0 ? "Choose at least one class above." : `${selected.size} class${selected.size === 1 ? "" : "es"} chosen. It usually takes a minute or two. You can edit everything afterwards.`}
+            </p>
+          </div>
+          <Button size="lg" onClick={handleGenerate} disabled={!!running || selected.size === 0} className="bg-success hover:bg-success/90 text-white">
+            <Sparkles />
+            Create timetable{mode === "baseline" ? " (baseline)" : ""}
+          </Button>
         </div>
+        <details className="rounded-lg border border-slate-700 bg-slate-900/40 p-4">
+          <summary className="cursor-pointer text-sm text-slate-300 hover:text-white">Research options: choose the algorithm, or run both and compare</summary>
+          <div className="mt-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {(["baseline", "enhanced"] as AlgorithmMode[]).map((m) => {
             const info = MODE_INFO[m]
@@ -459,20 +474,12 @@ export function GenerateTimetable({ sections }: { sections: GeneratableSection[]
             )
           })}
         </div>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <ClickSpark sparkColor="#22c55e" sparkSize={12} sparkRadius={20} sparkCount={10} duration={500}>
-            <Button onClick={handleGenerate} disabled={!!running || selected.size === 0} className="w-full bg-success hover:bg-success/90 text-white">
-              <Play className="w-4 h-4 mr-2" />
-              Generate - {MODE_INFO[mode].title}
-            </Button>
-          </ClickSpark>
-          <ClickSpark sparkColor="#8b5cf6" sparkSize={12} sparkRadius={20} sparkCount={10} duration={500}>
-            <Button onClick={handleCompare} disabled={!!running || selected.size === 0} variant="outline" className="w-full border-violet-500/50 text-violet-200">
-              <Scale className="w-4 h-4 mr-2" />
+            <Button onClick={handleCompare} disabled={!!running || selected.size === 0} variant="outline" className="border-violet-500/50 text-violet-200">
+              <Scale />
               Run both & compare
             </Button>
-          </ClickSpark>
-        </div>
+          </div>
+        </details>
       </Card>
 
       {/* Errors */}
@@ -524,23 +531,28 @@ export function GenerateTimetable({ sections }: { sections: GeneratableSection[]
       {(latestBaseline || latestEnhanced) && (
         <Card className="p-6 bg-slate-800/50 border-slate-700 space-y-4">
           <div>
-            <h3 className="font-semibold text-white">3. Results for {selectedNames.join(", ")}</h3>
-            <p className="text-sm text-slate-400">Publishing a run commits it: faculty see it in their portal and its periods are blocked for other departments.</p>
+            <h3 className="font-semibold text-white">3. Result for {selectedNames.join(", ")}</h3>
+            <p className="text-sm text-slate-400">Adjust it in the editor, then publish. Teachers see it only after you publish.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {latestBaseline ? renderJobCard(latestBaseline, "Before Enhancement") :  <div className="rounded-lg border border-dashed border-slate-700 p-4 text-sm text-slate-500">No baseline run for this selection yet</div>}
-            {latestEnhanced ? renderJobCard(latestEnhanced, "After Enhancement") :  <div className="rounded-lg border border-dashed border-slate-700 p-4 text-sm text-slate-500">No enhanced run for this selection yet</div>}
+            {latestEnhanced && renderJobCard(latestEnhanced, latestBaseline ? "Your timetable (after enhancement)" : "Your timetable")}
+            {latestBaseline && renderJobCard(latestBaseline, "Baseline (before enhancement)")}
           </div>
-          <MetricsComparison baseline={completedBaseline} enhanced={completedEnhanced} sectionNames={selectedNames} />
           {completedEnhanced && (
             <ParetoFront job={completedEnhanced} onSelected={async (message) => { setToastMessage(message); await fetchJobs() }} />
           )}
+          <details open={!!completedBaseline && !!completedEnhanced} className="rounded-lg border border-slate-700 p-4">
+            <summary className="cursor-pointer text-sm text-slate-300 hover:text-white">Measurements</summary>
+            <div className="mt-4"><MetricsComparison baseline={completedBaseline} enhanced={completedEnhanced} sectionNames={selectedNames} /></div>
+          </details>
         </Card>
       )}
 
-      {/* 4. Rescheduling */}
+      {/* Rescheduling measurements; day-to-day repair lives under Checks and in the editor */}
       {publishedJobs.length > 0 && (
-        <Card className="p-6 bg-slate-800/50 border-slate-700 space-y-4">
+        <details className="rounded-lg border border-slate-700 bg-slate-800/50 p-4">
+          <summary className="cursor-pointer text-sm text-slate-300 hover:text-white">Research: reschedule after a change and measure it</summary>
+          <div className="mt-4 space-y-4">
           <ReschedulePanel
             publishedJobs={publishedJobs}
             sectionNames={sectionNames}
@@ -567,17 +579,18 @@ export function GenerateTimetable({ sections }: { sections: GeneratableSection[]
               })}
             </div>
           )}
-        </Card>
+          </div>
+        </details>
       )}
 
-      <Card className="bg-slate-800/50 border-slate-700 p-6">
-        <h3 className="font-semibold text-white mb-3 flex items-center gap-2"><Zap className="w-4 h-4 text-primary" />How it works</h3>
-        <ul className="space-y-2 text-sm text-slate-300">
+      <details className="rounded-lg border border-slate-700 bg-slate-800/50 p-4">
+        <summary className="cursor-pointer text-sm text-slate-300 hover:text-white">How it works</summary>
+        <ul className="mt-3 space-y-2 text-sm text-slate-300">
           <li><strong className="text-white">Occupancy first:</strong> periods that published timetables of other departments already use for a faculty member or room are removed before scheduling, so shared faculty are never double-booked.</li>
           <li><strong className="text-white">Phase 1 (ILP):</strong> CP-SAT schedules labs; greedy strategies schedule theory. The enhanced mode asks the solver for several distinct solutions instead of one.</li>
           <li><strong className="text-white">Phase 2 (GA):</strong> the baseline GA optimizes one weighted score; the enhanced NSGA-II keeps every hard constraint via SCPX and returns a Pareto front.</li>
         </ul>
-      </Card>
+      </details>
     </div>
   )
 }

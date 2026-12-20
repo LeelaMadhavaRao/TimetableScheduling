@@ -10,6 +10,7 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -39,6 +40,8 @@
     "node_modules",
     "supabase/functions/**/*",
     "experiments",
-    ".experiments-build"
+    ".experiments-build",
+    "tests",
+    ".tests-build"
   ]
 }

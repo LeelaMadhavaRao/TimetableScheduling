@@ -2,8 +2,13 @@ import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
+/**
+ * Database access as the signed-in user, for server pages: the session token goes along and the
+ * database applies the same limits as in the browser (scripts/026).
+ */
 export async function getSupabaseServerClient() {
   const cookieStore = await cookies()
+  const token = cookieStore.get('timetable_session_token')?.value
 
   return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
@@ -18,8 +23,24 @@ export async function getSupabaseServerClient() {
         }
       },
     },
+    global: token ? { headers: { 'x-session-token': token } } : undefined,
   })
 }
+
+/**
+ * Full-access client for what the browser must not reach: accounts, sessions, leave, cover,
+ * shared links, and writing timetables. Server only. Every caller checks the session (or a
+ * share token) first and limits its queries to that user's college or department.
+ */
+export function getServiceClient() {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured on the server")
+  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, { cookies: { getAll: () => [], setAll: () => {} }, auth: { persistSession: false, autoRefreshToken: false } })
+}
+
+/** True when a query failed because scripts/025_editor_cover_sharing.sql has not been run */
+export const needsMigration = (error: { code?: string; message: string } | null | undefined): boolean =>
+  !!error && (["42P01", "42703", "PGRST205", "PGRST204"].includes(error.code || "") || /schema cache|does not exist/i.test(error.message))
 
 // Validated session of the current request (role taken from the session row, not the cookie)
 async function getCurrentSession(expectedRole: string): Promise<{ userId: string } | null> {
@@ -27,7 +48,7 @@ async function getCurrentSession(expectedRole: string): Promise<{ userId: string
   const sessionToken = cookieStore.get('timetable_session_token')?.value
   if (!sessionToken) return null
 
-  const supabase = await getSupabaseServerClient()
+  const supabase = getServiceClient()
   const { data: session } = await supabase
     .from('user_sessions')
     .select('user_id, user_type, expires_at')
@@ -58,7 +79,7 @@ export async function getCurrentDepartmentAdmin(): Promise<CurrentDepartmentAdmi
   const session = await getCurrentSession('department_admin')
   if (!session) return null
 
-  const supabase = await getSupabaseServerClient()
+  const supabase = getServiceClient()
   const { data } = await supabase
     .from('department_admins')
     .select('id, department_id, college_id, departments(name, code)')

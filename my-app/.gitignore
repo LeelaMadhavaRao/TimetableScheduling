@@ -43,3 +43,4 @@ next-env.d.ts
 # offline experiment build output
 /.experiments-build/
 /experiments/data/
+/.tests-build/

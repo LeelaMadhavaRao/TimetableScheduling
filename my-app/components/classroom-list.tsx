@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Edit, Trash2, Search } from "lucide-react"
 import type { Classroom } from "@/lib/database"
 import { ClassroomDialog } from "./classroom-dialog"
-import { getSupabaseBrowserClient } from "@/lib/client"
-import { useRouter } from "next/navigation"
+import { confirmAndDelete } from "@/lib/rows"
 
 interface ClassroomListProps {
   classrooms: Classroom[]
@@ -21,41 +20,11 @@ export function ClassroomList({ classrooms: initialClassrooms }: ClassroomListPr
   useEffect(() => setClassrooms(initialClassrooms), [initialClassrooms])
   const [searchQuery, setSearchQuery] = useState("")
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const router = useRouter()
 
-  useEffect(() => {
-    const supabase = getSupabaseBrowserClient()
-
-    const channel = supabase
-      .channel("classroom-changes")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "classrooms" },
-        () => {
-          console.log("[Classroom] Database change detected")
-          router.refresh()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [router])
-
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this classroom?")) return
-
-    const supabase = getSupabaseBrowserClient()
-    const { error } = await supabase.from("classrooms").delete().eq("id", id)
-
-    if (error) {
-      setErrorMsg("Error deleting classroom: " + error.message)
-      return
-    }
-
-    setErrorMsg(null)
-    setClassrooms(classrooms.filter((c) => c.id !== id))
+  const handleDelete = async (id: string, name: string) => {
+    const { deleted, error } = await confirmAndDelete("classrooms", id, name)
+    setErrorMsg(error)
+    if (deleted) setClassrooms((rows) => rows.filter((row) => row.id !== id))
   }
 
   // Filter classrooms based on search query
@@ -119,12 +88,12 @@ export function ClassroomList({ classrooms: initialClassrooms }: ClassroomListPr
                       <ClassroomDialog
                         classroom={classroom}
                         trigger={
-                          <Button variant="outline" size="sm">
-                            <Edit className="w-4 h-4 text-black" />
+                          <Button title="Edit" aria-label={`Edit: ${classroom.name}`} variant="outline" size="sm">
+                            <Edit className="w-4 h-4" />
                           </Button>
                         }
                       />
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(classroom.id)}>
+                      <Button title="Delete" aria-label={`Delete: ${classroom.name}`} variant="outline" size="sm" onClick={() => handleDelete(classroom.id, classroom.name)}>
                         <Trash2 className="w-4 h-4 text-red-400" />
                       </Button>
                     </div>

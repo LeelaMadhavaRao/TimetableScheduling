@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Edit, Trash2, Search } from "lucide-react"
 import type { Subject, Department, Faculty } from "@/lib/database"
 import { SubjectDialog } from "./subject-dialog"
-import { getSupabaseBrowserClient } from "@/lib/client"
-import { useRouter } from "next/navigation"
+import { confirmAndDelete } from "@/lib/rows"
 
 interface SubjectWithDetails extends Subject {
   departments?: Department | null
@@ -27,40 +26,12 @@ export function SubjectList({ subjects: initialSubjects, departments, faculty }:
   // Pick up rows added/edited elsewhere when the server re-renders (router.refresh)
   useEffect(() => setSubjects(initialSubjects), [initialSubjects])
   const [searchQuery, setSearchQuery] = useState("")
-  const router = useRouter()
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  useEffect(() => {
-    const supabase = getSupabaseBrowserClient()
-
-    const channel = supabase
-      .channel("subject-changes")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "subjects" },
-        () => {
-          console.log("[Subject] Database change detected")
-          router.refresh()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [router])
-
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this subject?")) return
-
-    const supabase = getSupabaseBrowserClient()
-    const { error } = await supabase.from("subjects").delete().eq("id", id)
-
-    if (error) {
-      alert("Error deleting subject: " + error.message)
-      return
-    }
-
-    setSubjects(subjects.filter((s) => s.id !== id))
+  const handleDelete = async (id: string, name: string) => {
+    const { deleted, error } = await confirmAndDelete("subjects", id, name)
+    setErrorMsg(error)
+    if (deleted) setSubjects((rows) => rows.filter((row) => row.id !== id))
   }
 
   // Filter subjects based on search query
@@ -89,6 +60,8 @@ export function SubjectList({ subjects: initialSubjects, departments, faculty }:
           className="pl-10"
         />
       </div>
+
+      {errorMsg && <p className="text-sm text-red-400">{errorMsg}</p>}
 
       {filteredSubjects.length === 0 ? (
         <div className="text-center py-12 text-slate-300">
@@ -138,12 +111,12 @@ export function SubjectList({ subjects: initialSubjects, departments, faculty }:
                         departments={departments}
                         faculty={faculty}
                         trigger={
-                          <Button variant="outline" size="sm">
-                            <Edit className="w-4 h-4 text-black" />
+                          <Button title="Edit" aria-label={`Edit: ${subject.name}`} variant="outline" size="sm">
+                            <Edit className="w-4 h-4" />
                           </Button>
                         }
                       />
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(subject.id)}>
+                      <Button title="Delete" aria-label={`Delete: ${subject.name}`} variant="outline" size="sm" onClick={() => handleDelete(subject.id, subject.name)}>
                         <Trash2 className="w-4 h-4 text-red-400" />
                       </Button>
                     </div>

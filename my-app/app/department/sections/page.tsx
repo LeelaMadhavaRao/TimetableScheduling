@@ -3,7 +3,7 @@ import { SectionList } from "@/components/section-list"
 import { SectionDialog } from "@/components/section-dialog"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Layers, ArrowLeft, Info } from "lucide-react"
+import { Layers, ArrowLeft, FileSpreadsheet, Info } from "lucide-react"
 import Link from "next/link"
 import ClickSpark from "@/components/ClickSpark"
 
@@ -15,7 +15,7 @@ export default async function SectionsPage() {
 
   const { data: sections } = await supabase
     .from("sections")
-    .select("*, departments(name, code), section_subjects(*, subjects(*, subject_faculty(faculty(*))))")
+    .select("*, departments(name, code), section_subjects(*, subjects(*, subject_faculty(faculty(id, code, name))))")
     .eq("department_id", departmentId)
     .order("year_level")
     .order("name")
@@ -23,7 +23,7 @@ export default async function SectionsPage() {
   // Sections may take subjects offered by other departments of the college (e.g. Mathematics, English)
   const { data: collegeSubjects } = await supabase
     .from("subjects")
-    .select("*, departments(code), subject_faculty(faculty(*))")
+    .select("*, departments(code), subject_faculty(faculty(id, code, name))")
     .eq("college_id", collegeId)
     .order("name")
   const subjects = (collegeSubjects || []).sort(
@@ -54,7 +54,10 @@ export default async function SectionsPage() {
             </div>
           </div>
         </div>
-        <SectionDialog departments={departments || []} />
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link href="/department/import"><FileSpreadsheet />Import from Excel</Link></Button>
+          <SectionDialog departments={departments || []} />
+        </div>
       </div>
 
       <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:border-blue-500/50">

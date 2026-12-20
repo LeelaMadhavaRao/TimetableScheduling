@@ -1,0 +1,2762 @@
+[
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8612844113446365,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8612844113446365,
+   "ms": 1506,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8609374188394584,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8622350122302629,
+   "ms": 1665,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8599758803779199,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8590297694348222,
+   "ms": 1421,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8599758803779199,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8590297694348222,
+   "ms": 1797,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8552326786950025,
+   "ms": 13
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8552326786950025,
+   "ms": 1480,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8531639468014389,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8551324993198797,
+   "ms": 1914,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8625970701588019,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8638946635496066,
+   "ms": 1266,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.861293391229694,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.861293391229694,
+   "ms": 1956,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8618173250396884,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8620011021507296,
+   "ms": 2045,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8599758803779199,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8599758803779199,
+   "ms": 1566,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8605332014764699,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8592450972120436,
+   "ms": 2107,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8583837203616692,
+   "ms": 14
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8583837203616692,
+   "ms": 1119,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.859635335506125,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.861211663019325,
+   "ms": 1963,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8577206594642333,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8577206594642333,
+   "ms": 1451,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8555852427975666,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8555852427975666,
+   "ms": 1457,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8590297694348222,
+   "ms": 11
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8607927045379552,
+   "ms": 1643,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8577212384681057,
+   "ms": 27
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8552510916223311,
+   "ms": 2231,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8599758803779199,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8599758803779199,
+   "ms": 1765,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8599823280113031,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8635236257360102,
+   "ms": 1395,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8599167326768127,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8599167326768127,
+   "ms": 2008,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 8,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 8,
+   "quality": 0.8635553524748305,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 8,
+   "quality": 0.8635553524748305,
+   "ms": 1252,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8593993453616692,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8593993453616692,
+   "ms": 1749,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 8,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 4,
+   "quality": 0.8635553524748305,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 7,
+   "quality": 0.863359403052922,
+   "ms": 1756,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8597288875322244,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.861319066995779,
+   "ms": 1814,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8597519094642333,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8597519094642333,
+   "ms": 1748,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8635553524748305,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8635553524748305,
+   "ms": 1811,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.8611455037006417,
+   "ms": 30
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8635553524748305,
+   "ms": 2309,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.8596580823598879,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.857667801045057,
+   "ms": 2552,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8577206594642333,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8577206594642333,
+   "ms": 2933,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.8635553524748305,
+   "ms": 12
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8635553524748305,
+   "ms": 1972,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8564185761309,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8564185761309,
+   "ms": 2400,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8562483036950026,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8551164927975666,
+   "ms": 2329,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8635553524748305,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8635553524748305,
+   "ms": 1810,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.8635553524748305,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.8635553524748305,
+   "ms": 1032,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8583837203616692,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8583837203616692,
+   "ms": 2414,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8552326786950025,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8552326786950025,
+   "ms": 2194,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 4,
+   "quality": 0.8622532691414971,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 5,
+   "quality": 0.8638120316394118,
+   "ms": 1847,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8602326786950025,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8591008677975666,
+   "ms": 2441,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 8,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 2,
+   "quality": 0.8635553524748305,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 8,
+   "quality": 0.8635553524748305,
+   "ms": 1652,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE",
+  "kind": "room, 1 day",
+  "affected": 8,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 2,
+   "quality": 0.8613128819379471,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 6,
+   "quality": 0.8635598424173592,
+   "ms": 2244,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8678795858631777,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8713518080853999,
+   "ms": 1130,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8714764372881608,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.875424069398478,
+   "ms": 1180,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8696156969742888,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8724115720093586,
+   "ms": 1127,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8681995625017642,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8690616314672814,
+   "ms": 1452,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8649054479321432,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.866635572453216,
+   "ms": 1532,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8714764372881608,
+   "ms": 2
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8745560138429225,
+   "ms": 1099,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8686262841751298,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8703623952862408,
+   "ms": 1137,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.8696765044905657,
+   "ms": 2
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8659414040943948,
+   "ms": 2394,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8696156969742888,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8713458214953615,
+   "ms": 1103,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8666415590432544,
+   "ms": 2
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.867159086636218,
+   "ms": 858,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.867713451390653,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.867713451390653,
+   "ms": 1035,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8666415590432544,
+   "ms": 2
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.867159086636218,
+   "ms": 1044,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8600170912373964,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8678810558212832,
+   "ms": 1538,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.872098506397352,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.872098506397352,
+   "ms": 880,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8694375893216875,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8694375893216875,
+   "ms": 943,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8712304508417964,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8729605753628692,
+   "ms": 878,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8626832257099211,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8646170317794736,
+   "ms": 1408,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8683264782105764,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8683264782105764,
+   "ms": 1020,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8704308264579206,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8699447153468095,
+   "ms": 970,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8678915590432543,
+   "ms": 45
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8696216835643271,
+   "ms": 1007,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.8680439031738079,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.8717297387453558,
+   "ms": 1379,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8633191877599187,
+   "ms": 15
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8633191877599187,
+   "ms": 1478,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.864875270902365,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.864875270902365,
+   "ms": 1828,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.8676825166724926,
+   "ms": 15
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.873212548399272,
+   "ms": 1635,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8714764372881608,
+   "ms": 51
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8714764372881608,
+   "ms": 882,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8714764372881608,
+   "ms": 13
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 1,
+   "quality": 0.8732065618092336,
+   "ms": 1261,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8618581076943995,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 3,
+   "quality": 0.8618165049595501,
+   "ms": 2081,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8714764372881608,
+   "ms": 12
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8714764372881608,
+   "ms": 1204,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8688902303916091,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8688902303916091,
+   "ms": 940,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8692698182597942,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8726078209652965,
+   "ms": 1666,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8657433264579206,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8657433264579206,
+   "ms": 1326,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8659863820134761,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8659863820134761,
+   "ms": 2115,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8714764372881608,
+   "ms": 14
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8714764372881608,
+   "ms": 1463,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8613809419725486,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8668513064797244,
+   "ms": 1808,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8638998382928835,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8638998382928835,
+   "ms": 1597,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8714764372881608,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8714764372881608,
+   "ms": 1136,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8714764372881608,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 6,
+   "quality": 0.8714764372881608,
+   "ms": 962,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8697403261770498,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 1,
+   "quality": 0.8717670968853374,
+   "ms": 1528,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8680161882460153,
+   "ms": 14
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8666443151268346,
+   "ms": 1138,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "IT",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 4,
+   "quality": 0.8712304508417964,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 5,
+   "quality": 0.8729049762697487,
+   "ms": 1068,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.8437135091086435,
+   "ms": 2
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8401989528435587,
+   "ms": 1477,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8350939858757842,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8350939858757842,
+   "ms": 911,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8373585053906384,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8366511753503072,
+   "ms": 1301,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8386625305380109,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8388847285908979,
+   "ms": 1866,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 5,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8395820203550679,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.831628513152341,
+   "ms": 2451,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8447240345195023,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8447240345195023,
+   "ms": 1586,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8388910530310295,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8386986269226552,
+   "ms": 1088,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.837347590802733,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8376833622802534,
+   "ms": 1492,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8399618543459136,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8424487707780746,
+   "ms": 1671,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8397948124084393,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8351680443941206,
+   "ms": 2333,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8381138847969648,
+   "ms": 11
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8381138847969648,
+   "ms": 1619,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8380111096831587,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8380111096831587,
+   "ms": 1265,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8394486114280472,
+   "ms": 25
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8394486114280472,
+   "ms": 956,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8427081844472141,
+   "ms": 2
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8427081844472141,
+   "ms": 1174,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8361467180925708,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8337892357302202,
+   "ms": 1086,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.841177308442285,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.841177308442285,
+   "ms": 1214,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8414651930204208,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8407464694240496,
+   "ms": 1551,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8377899156649761,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.838459558522119,
+   "ms": 1503,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.838195996642651,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8318121486678759,
+   "ms": 1317,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.8402703000482238,
+   "ms": 1
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 7,
+   "roomOnly": 0,
+   "quality": 0.8280305019806644,
+   "ms": 2213,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8422806078629848,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8422806078629848,
+   "ms": 1107,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8422806078629848,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 4,
+   "quality": 0.8422806078629848,
+   "ms": 997,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.8386625305380109,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.8408785174236362,
+   "ms": 1233,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8444014161543034,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.8422806078629848,
+   "ms": 727,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.8402703000482238,
+   "ms": 1
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8399834759265606,
+   "ms": 1439,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.8422806078629848,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.8422806078629848,
+   "ms": 719,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.8440858614741531,
+   "ms": 15
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 4,
+   "quality": 0.8392833690483456,
+   "ms": 1557,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8342449818963139,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8369086278202564,
+   "ms": 1612,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.8391357966939818,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.8413715189959172,
+   "ms": 1771,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 2,
+   "quality": 0.8432275775599545,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 3,
+   "quality": 0.8422806078629848,
+   "ms": 1603,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 2,
+   "quality": 0.8432275775599545,
+   "ms": 14
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 3,
+   "quality": 0.8422806078629848,
+   "ms": 1281,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8417542718257068,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8434044586527528,
+   "ms": 1825,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.8354528016703873,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.8382937107612964,
+   "ms": 2012,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8361467180925708,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8337892357302202,
+   "ms": 1238,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.841111440113128,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 3,
+   "quality": 0.8420584098100977,
+   "ms": 1004,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8407317137494356,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8407317137494356,
+   "ms": 1429,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8441745472569242,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.8422806078629848,
+   "ms": 497,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.8422806078629848,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.8422806078629848,
+   "ms": 618,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8394486114280472,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.8394486114280472,
+   "ms": 828,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.8416168536653743,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.8368087270653997,
+   "ms": 1404,
+   "proven": true,
+   "method": "bound"
+  }
+ }
+]

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getSupabaseServerClient } from "@/lib/server"
+import { getServiceClient } from "@/lib/server"
 import { getRequestSession } from "@/lib/api-session"
 
 type PackedSlot = [string, string, string, string, number, number, number]
@@ -16,8 +16,8 @@ interface ParetoEntry {
 // non-dominated alternative chosen by the department administrator.
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await getSupabaseServerClient()
-    const session = await getRequestSession(request, supabase, ['department_admin'])
+    const supabase = getServiceClient()
+    const session = await getRequestSession(request, ['department_admin'])
     if (!session) {
       return NextResponse.json({ success: false, message: "Only department administrators can choose a solution" }, { status: 403 })
     }

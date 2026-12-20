@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getRequestSession } from "@/lib/api-session"
-import { getSupabaseServerClient } from "@/lib/server"
+import { MIN_PASSWORD } from "@/lib/auth"
+import { getServiceClient } from "@/lib/server"
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await getSupabaseServerClient()
+    const supabase = getServiceClient()
 
     const body = await request.json()
     const { fullName, email, phone, institutionName, username, password, message } = body
@@ -24,6 +25,10 @@ export async function POST(request: NextRequest) {
         { success: false, message: "Invalid email format" },
         { status: 400 }
       )
+    }
+
+    if (String(password).length < MIN_PASSWORD) {
+      return NextResponse.json({ success: false, message: `Password must be at least ${MIN_PASSWORD} characters` }, { status: 400 })
     }
 
     // Validate username format (alphanumeric, underscore, 3-50 chars)
@@ -135,8 +140,8 @@ export async function POST(request: NextRequest) {
 // Get all registration requests (admin only)
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await getSupabaseServerClient()
-    const session = await getRequestSession(request, supabase, ['admin'])
+    const supabase = getServiceClient()
+    const session = await getRequestSession(request, ['admin'])
     if (!session) {
       return NextResponse.json({ success: false, message: "Only system administrators can view registration requests" }, { status: 403 })
     }
@@ -149,7 +154,7 @@ export async function GET(request: NextRequest) {
     const query = supabase
       .from("registration_requests")
       .select(`
-        *,
+        id, full_name, email, phone, institution_name, username, message, status, rejection_reason, reviewed_at, created_at,
         reviewed_by_admin:admin_users!registration_requests_reviewed_by_fkey(username, name)
       `)
       .order("created_at", { ascending: false })

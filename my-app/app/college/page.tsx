@@ -1,14 +1,14 @@
-import { getSupabaseServerClient, requireCollegeAdminId } from "@/lib/server"
+import { getServiceClient, getSupabaseServerClient, requireCollegeAdminId } from "@/lib/server"
 import { StatsCard } from "@/components/stats-card"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, Building, Network, CalendarCheck, UserCog } from "lucide-react"
+import { Users, Building, Network, CalendarCheck, FileSpreadsheet, UserCog } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import ClickSpark from "@/components/ClickSpark"
 
 const WORKFLOW = [
-  { title: "Add Faculty", text: "Register every faculty member of the college with their home department, phone (used for faculty login) and availability." },
-  { title: "Configure Classrooms", text: "Add the shared theory rooms and labs. All departments schedule into the same rooms." },
+  { title: "Add Faculty", text: "Import them from Excel or add them one by one, with their home department, phone (used for faculty login) and availability." },
+  { title: "Configure Classrooms", text: "Import or add the shared theory rooms and labs. All departments schedule into the same rooms." },
   { title: "Create Departments", text: "Create each department and one administrator account for it." },
   { title: "Departments Generate", text: "Each department admin generates timetables for their selected sections. Published timetables block those faculty/room periods for every other department." },
 ]
@@ -19,8 +19,8 @@ export default async function CollegeDashboardPage() {
 
   const [departments, admins, faculty, classrooms, published] = await Promise.all([
     supabase.from("departments").select("*", { count: "exact", head: true }).eq("college_id", scope),
-    supabase.from("department_admins").select("*", { count: "exact", head: true }).eq("college_id", scope),
-    supabase.from("faculty").select("*", { count: "exact", head: true }).eq("college_id", scope),
+    getServiceClient().from("department_admins").select("*", { count: "exact", head: true }).eq("college_id", scope),
+    supabase.from("faculty").select("id", { count: "exact", head: true }).eq("college_id", scope),
     supabase.from("classrooms").select("*", { count: "exact", head: true }).eq("college_id", scope),
     supabase
       .from("timetable_jobs")
@@ -59,6 +59,7 @@ export default async function CollegeDashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {[
+              { href: "/college/import", label: "Import Teachers & Rooms from Excel", icon: FileSpreadsheet, color: "#14b8a6" },
               { href: "/college/departments", label: "Departments & Admin Accounts", icon: UserCog, color: "#22c55e" },
               { href: "/college/faculty", label: "Manage Faculty & Availability", icon: Users, color: "#3b82f6" },
               { href: "/college/classrooms", label: "Manage Classrooms", icon: Building, color: "#f59e0b" },

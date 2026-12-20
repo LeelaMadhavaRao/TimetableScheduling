@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus } from "lucide-react"
 import type { Section, Department } from "@/lib/database"
 import { getSupabaseBrowserClient } from "@/lib/client"
+import { saveError } from "@/lib/rows"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/AuthContext"
 import { getUserScope } from "@/lib/auth"
@@ -66,7 +67,7 @@ export function SectionDialog({ section, departments, trigger }: SectionDialogPr
       const { error } = await supabase.from("sections").update(payload).eq("id", section.id)
 
       if (error) {
-        setErrorMsg("Error updating section: " + error.message)
+        setErrorMsg(saveError(error, "A section with this name already exists in your college"))
         setLoading(false)
         return
       }
@@ -75,7 +76,7 @@ export function SectionDialog({ section, departments, trigger }: SectionDialogPr
       const { error } = await supabase.from("sections").insert(insertData)
 
       if (error) {
-        setErrorMsg("Error creating section: " + error.message)
+        setErrorMsg(saveError(error, "A section with this name already exists in your college"))
         setLoading(false)
         return
       }

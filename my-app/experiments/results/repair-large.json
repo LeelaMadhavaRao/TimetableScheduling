@@ -1,0 +1,2762 @@
+[
+ {
+  "chunk": "CSE:1",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7791632367300468,
+   "ms": 33
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7782108557776659,
+   "ms": 1671,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:1",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7815883188318531,
+   "ms": 13
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7806359378794722,
+   "ms": 1917,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7829676291766806,
+   "ms": 20
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7829676291766806,
+   "ms": 1651,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:1",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7814897966643654,
+   "ms": 19
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.779094113889464,
+   "ms": 2193,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:1",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7814897966643654,
+   "ms": 18
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7812720266295221,
+   "ms": 2251,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:1",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.7814897966643654,
+   "ms": 12
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.7776894303639991,
+   "ms": 2224,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7542420089608186,
+   "ms": 16
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7548307002143015,
+   "ms": 1972,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7541172773705698,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7541172773705698,
+   "ms": 1550,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7557198414731339,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7557198414731339,
+   "ms": 1637,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:2",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7557198414731339,
+   "ms": 11
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7557198414731339,
+   "ms": 1492,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:2",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7526394448582545,
+   "ms": 11
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7526394448582545,
+   "ms": 1583,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:2",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7511616123459391,
+   "ms": 17
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7523389948529052,
+   "ms": 2246,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7769391101477754,
+   "ms": 13
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7769391101477753,
+   "ms": 1347,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.779941332903993,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.779941332903993,
+   "ms": 2080,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:3",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7787987661211824,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7787987661211824,
+   "ms": 1318,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:3",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7769101112578964,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7769101112578964,
+   "ms": 2178,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:3",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7803978272418655,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 3,
+   "quality": 0.7769101112578964,
+   "ms": 2148,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:3",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7779469093875773,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7779469093875773,
+   "ms": 1581,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8047477867380645,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8047477867380645,
+   "ms": 1388,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8051258374607599,
+   "ms": 11
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8051258374607599,
+   "ms": 1442,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8031452226355004,
+   "ms": 13
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.802323920712938,
+   "ms": 1167,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:4",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.8071690147438688,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7941668835653836,
+   "ms": 2160,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:4",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.7997794647520795,
+   "ms": 43
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 2,
+   "quality": 0.7996793044956692,
+   "ms": 2306,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CSE:4",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.8058499228266136,
+   "ms": 18
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 1,
+   "quality": 0.8058499228266136,
+   "ms": 2083,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 0,
+   "quality": 0.7301576264406202,
+   "ms": 55
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7265670943786451,
+   "ms": 2755,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:1",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7276516636914193,
+   "ms": 32
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7276516636914193,
+   "ms": 1961,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7299352912228917,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7299352912228917,
+   "ms": 1590,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:1",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7310256819961758,
+   "ms": 19
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 1,
+   "quality": 0.7287668638559368,
+   "ms": 2386,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:1",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7294493511913673,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 3,
+   "quality": 0.7246407509930066,
+   "ms": 1291,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:1",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7299352912228917,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7299352912228917,
+   "ms": 2689,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7223143283753604,
+   "ms": 16
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7256156294211517,
+   "ms": 2100,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7257865505975826,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7257865505975826,
+   "ms": 1220,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7257865505975826,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7257865505975826,
+   "ms": 1594,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:2",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7225080687449138,
+   "ms": 34
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 1,
+   "quality": 0.7205432352392569,
+   "ms": 2480,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:2",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7280201149749294,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7220272673521861,
+   "ms": 2302,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:2",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7256969510602407,
+   "ms": 2
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 7,
+   "roomOnly": 0,
+   "quality": 0.7163358597603298,
+   "ms": 2295,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.785537297331138,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.785537297331138,
+   "ms": 995,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7872614352621725,
+   "ms": 16
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7872614352621725,
+   "ms": 1085,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7872614352621725,
+   "ms": 12
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7872614352621725,
+   "ms": 1426,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:3",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7872614352621725,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7872614352621725,
+   "ms": 1461,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:3",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7820770482889925,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7824505720095303,
+   "ms": 1943,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:3",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7887544908177282,
+   "ms": 26
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7887544908177282,
+   "ms": 1145,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7929586540719964,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7929586540719964,
+   "ms": 1338,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7911204187778788,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7911204187778788,
+   "ms": 1095,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7911204187778788,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7911204187778788,
+   "ms": 997,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:4",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7933312539894375,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7819564901797298,
+   "ms": 1452,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:4",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7983042932051239,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7842488065611253,
+   "ms": 1540,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "ECE:4",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7892353712806189,
+   "ms": 14
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.791001445041068,
+   "ms": 1673,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:1",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.6948078043703494,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.6948078043703494,
+   "ms": 780,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 0,
+   "quality": 0.6979568557428519,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7033205387506555,
+   "ms": 1996,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.697767574485292,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.697767574485292,
+   "ms": 951,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:1",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7003537813818437,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7003537813818438,
+   "ms": 770,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:1",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.697767574485292,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.697767574485292,
+   "ms": 1140,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:1",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.699141948023055,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 3,
+   "quality": 0.6979579480485103,
+   "ms": 984,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:2",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7353446399521699,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.742401744499696,
+   "ms": 1745,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7398155376031443,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7398155376031443,
+   "ms": 685,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7396843531953482,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7396843531953482,
+   "ms": 766,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:2",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7396843531953482,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7396843531953482,
+   "ms": 693,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:2",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7370981462987966,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7408344263110956,
+   "ms": 644,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:2",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.742401744499696,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.742401744499696,
+   "ms": 472,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:3",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.757808863998254,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.753292758329957,
+   "ms": 990,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 0,
+   "quality": 0.753905720353417,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7562398973590395,
+   "ms": 1992,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7579367226184944,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7618654446054979,
+   "ms": 560,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:3",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.752746349055276,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7598170513027495,
+   "ms": 901,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:3",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7631270961817128,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7631270961817128,
+   "ms": 458,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:3",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7462359323886094,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7501646543756129,
+   "ms": 1105,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7534749405080547,
+   "ms": 26
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7534749405080547,
+   "ms": 640,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7534749405080547,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7534749405080547,
+   "ms": 746,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7534749405080547,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7534749405080547,
+   "ms": 626,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:4",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7502140709428374,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7515386262631742,
+   "ms": 745,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:4",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7593399767399389,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7593399767399389,
+   "ms": 415,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "EEE:4",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7541701397834172,
+   "ms": 12
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7541701397834172,
+   "ms": 653,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7247684895302735,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7255963366054838,
+   "ms": 670,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7247505297601584,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7247505297601584,
+   "ms": 1067,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7215802399050859,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7215802399050859,
+   "ms": 683,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:1",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7247505297601584,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7247505297601584,
+   "ms": 483,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:1",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7247505297601584,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7247505297601584,
+   "ms": 463,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:1",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.719578115967055,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7204059630422655,
+   "ms": 1136,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:2",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.747261266855473,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 5,
+   "roomOnly": 0,
+   "quality": 0.7424531211992833,
+   "ms": 1083,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:2",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7448551852376527,
+   "ms": 2
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7419520799847206,
+   "ms": 1080,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7487337347545686,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.74975262346252,
+   "ms": 929,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:2",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7435613209614652,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7455990983773678,
+   "ms": 1246,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:2",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7487337347545686,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7491647236628813,
+   "ms": 810,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:2",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7487337347545686,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7487337347545686,
+   "ms": 498,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 2,
+   "violations": 1,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7318163670848278,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7328223495456017,
+   "ms": 2063,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 2,
+   "violations": 1,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7264902801283061,
+   "ms": 12
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7290149129017327,
+   "ms": 2091,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 1,
+   "violations": 1,
+   "moved": 1,
+   "roomOnly": 0,
+   "quality": 0.7299425127460151,
+   "ms": 11
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7329884549164464,
+   "ms": 1423,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:3",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 6,
+   "violations": 1,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7121278264658807,
+   "ms": 17
+  },
+  "exact": {
+   "lost": 2,
+   "violations": 0,
+   "moved": 5,
+   "roomOnly": 3,
+   "quality": 0.7206726169915721,
+   "ms": 20044,
+   "proven": false,
+   "method": "exact"
+  }
+ },
+ {
+  "chunk": "MECH:3",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 1,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7299077017913137,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7289005204184708,
+   "ms": 659,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:3",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 1,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7299077017913137,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7289005204184708,
+   "ms": 782,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7824186575699784,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7824186575699784,
+   "ms": 1089,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 0,
+   "quality": 0.7860093095477246,
+   "ms": 12
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7886127286849601,
+   "ms": 1874,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7835179658703736,
+   "ms": 10
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7835179658703736,
+   "ms": 877,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:4",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.7841407013776199,
+   "ms": 11
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.7841407013776199,
+   "ms": 704,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:4",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 5,
+   "roomOnly": 0,
+   "quality": 0.7691256497292823,
+   "ms": 11
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 1,
+   "quality": 0.7731033907559278,
+   "ms": 1905,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "MECH:4",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7899774035863549,
+   "ms": 3
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7670909895545255,
+   "ms": 1949,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7360418372314228,
+   "ms": 12
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7360418372314228,
+   "ms": 1197,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:1",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7357587756372199,
+   "ms": 12
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7357587756372199,
+   "ms": 898,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:1",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7364154004498136,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 3,
+   "roomOnly": 0,
+   "quality": 0.7364154004498136,
+   "ms": 836,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:1",
+  "kind": "room, 1 day",
+  "affected": 4,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7282472970015378,
+   "ms": 9
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.7308514636682044,
+   "ms": 1284,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:1",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7386280441279744,
+   "ms": 18
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.7386280441279744,
+   "ms": 510,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:1",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7308514636682044,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7351113244852919,
+   "ms": 2014,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:2",
+  "kind": "teacher, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.7522778882144677,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.7476117543557206,
+   "ms": 1793,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7477850840041,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7477850840041,
+   "ms": 786,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:2",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7411227901510264,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7411227901510264,
+   "ms": 645,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:2",
+  "kind": "room, 1 day",
+  "affected": 7,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 5,
+   "roomOnly": 2,
+   "quality": 0.7383300303567675,
+   "ms": 6
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 5,
+   "roomOnly": 2,
+   "quality": 0.7393489190647189,
+   "ms": 1135,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:2",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 0,
+   "quality": 0.741698570143478,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 5,
+   "roomOnly": 1,
+   "quality": 0.7409277742909426,
+   "ms": 927,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:2",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7436671881072234,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7436671881072234,
+   "ms": 927,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7692165152015212,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7692165152015212,
+   "ms": 784,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7715302383606234,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7715302383606234,
+   "ms": 972,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:3",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7689440314640716,
+   "ms": 11
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7689440314640716,
+   "ms": 786,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:3",
+  "kind": "room, 1 day",
+  "affected": 6,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 5,
+   "roomOnly": 0,
+   "quality": 0.761090959437187,
+   "ms": 8
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 6,
+   "roomOnly": 1,
+   "quality": 0.7556147219615141,
+   "ms": 1856,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:3",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7689440314640716,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 0,
+   "quality": 0.7689440314640716,
+   "ms": 842,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:3",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 2,
+   "quality": 0.7728889340127972,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 3,
+   "quality": 0.7715302383606234,
+   "ms": 466,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.6558926419427188,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 5,
+   "roomOnly": 0,
+   "quality": 0.6630115024236911,
+   "ms": 1821,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 2,
+   "violations": 0,
+   "moved": 1,
+   "roomOnly": 0,
+   "quality": 0.65662454367927,
+   "ms": 13
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 4,
+   "roomOnly": 0,
+   "quality": 0.6622697046711644,
+   "ms": 1223,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:4",
+  "kind": "teacher, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 3,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.653288475276052,
+   "ms": 25
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 5,
+   "roomOnly": 0,
+   "quality": 0.6643135857570244,
+   "ms": 2082,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:4",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.6565452082834925,
+   "ms": 5
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.6578031690903577,
+   "ms": 1088,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:4",
+  "kind": "room, 1 day",
+  "affected": 3,
+  "greedy": {
+   "lost": 4,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 0,
+   "quality": 0.6533044984024038,
+   "ms": 4
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 8,
+   "roomOnly": 2,
+   "quality": 0.6618855307035418,
+   "ms": 2062,
+   "proven": true,
+   "method": "bound"
+  }
+ },
+ {
+  "chunk": "CIVIL:4",
+  "kind": "room, 1 day",
+  "affected": 2,
+  "greedy": {
+   "lost": 1,
+   "violations": 0,
+   "moved": 0,
+   "roomOnly": 2,
+   "quality": 0.6565452082834925,
+   "ms": 7
+  },
+  "exact": {
+   "lost": 0,
+   "violations": 0,
+   "moved": 2,
+   "roomOnly": 2,
+   "quality": 0.6578256410773611,
+   "ms": 1974,
+   "proven": true,
+   "method": "bound"
+  }
+ }
+]

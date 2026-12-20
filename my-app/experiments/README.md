@@ -32,6 +32,10 @@ Without a reachable solver, both pipelines fall back to greedy lab placement. Th
 fallback is useful for smoke tests, but the baseline's greedy path can place labs across
 lunch, so use the solver for reportable numbers.
 
+**Repair comparison.** `ILP_SOLVER_URL=http://localhost:8000 npm run experiment:repair` compares
+the incremental rescheduler with the solver's `/repair` endpoint (`DATASET=large SCENARIOS=3`
+for the 100-section university). Results go to `experiments/results/repair-<dataset>.md`.
+
 What the script does:
 
 1. For each department in turn (CSE, IT, ECE for the 20-section SRKR college), run the

@@ -1,9 +1,9 @@
-import { getSupabaseServerClient, requireCollegeAdminId } from "@/lib/server"
+import { getServiceClient, getSupabaseServerClient, requireCollegeAdminId } from "@/lib/server"
 import { FacultyList } from "@/components/faculty-list"
 import { FacultyDialog } from "@/components/faculty-dialog"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Users, ArrowLeft, Info } from "lucide-react"
+import { Users, ArrowLeft, FileSpreadsheet, Info } from "lucide-react"
 import Link from "next/link"
 import ClickSpark from "@/components/ClickSpark"
 
@@ -12,7 +12,7 @@ export default async function FacultyPage() {
   const collegeId = await requireCollegeAdminId()
 
   // The college admin maintains every faculty member of the college, across departments
-  const { data: faculty, error } = await supabase
+  const { data: faculty, error } = await getServiceClient() // includes phone and email, which the browser key cannot read
     .from("faculty")
     .select("*, departments(name, code)")
     .eq("college_id", collegeId)
@@ -47,7 +47,10 @@ export default async function FacultyPage() {
             </div>
           </div>
         </div>
-        <FacultyDialog departments={departments || []} />
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link href="/college/import?what=teachers"><FileSpreadsheet />Import from Excel</Link></Button>
+          <FacultyDialog departments={departments || []} />
+        </div>
       </div>
 
       <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:border-blue-500/50">

@@ -12,7 +12,7 @@ A frontend talks to three of them. The fourth, the ILP solver, is called only by
 
 | Backend | Used for | How the frontend calls it | Auth |
 |---|---|---|---|
-| **Supabase PostgreSQL** (via PostgREST) | Reading and editing data: colleges, departments, faculty, rooms, subjects, sections, jobs, timetable slots | `supabase-js` browser client with the **anon key** | none at the database level (allow-all RLS), so always scope queries yourself, see §4 |
+| **Supabase PostgreSQL** (via PostgREST) | Reading and editing data: colleges, departments, faculty, rooms, subjects, sections, jobs, timetable slots | `supabase-js` browser client with the **anon key** | session token in the `x-session-token` header, added by `lib/client.ts`; the database limits each session to its college, see §4 |
 | **Next.js API routes** (`/api/*`) | Logins, publishing, choosing a Pareto solution, department-admin accounts, registration requests, health | `fetch("/api/...")` from the same origin | session **cookie** `timetable_session_token` |
 | **Supabase Edge Functions** | Generating, optimizing and rescheduling timetables | `supabase.functions.invoke(name, { body })` | session token sent **in the request body** as `sessionToken` |
 | **ILP solver** (FastAPI + OR-Tools on Render) | CP-SAT lab placement (`/solve-labs`, `/solve-labs-diverse`) | **never directly**; only `GET /api/health` wakes it | none (internal) |
@@ -67,7 +67,9 @@ const supabase = getSupabaseBrowserClient()   // singleton, anon key
 
 // Server components / route handlers: lib/server.ts
 import { getSupabaseServerClient } from "@/lib/server"
-const supabase = await getSupabaseServerClient()
+const supabase = await getSupabaseServerClient()   // as the signed-in user, same limits as the browser
+// API routes, after checking the session: full access, never in client code
+import { getServiceClient } from "@/lib/server"
 ```
 
 ---
@@ -100,7 +102,8 @@ All are `POST`, with a JSON body, and return the same shape.
 **Failures** use `{ "success": false, "message": "…" }`:
 - `400` missing fields
 - `401` wrong credentials
-- `403` account or college inactive
+- `403` college inactive
+- `429` ten wrong attempts in 15 minutes for one account from one address
 - `500` server error
 
 Sessions last **24 hours** and are stored in the `user_sessions` table. The password is never returned.
@@ -113,15 +116,16 @@ Both backends need the token, in two different places, so store it **both** ways
 const SESSION_KEY = "timetable_session_token"
 const ROLE_KEY = "timetable_user_role"
 
-localStorage.setItem(SESSION_KEY, token)       // read by edge-function calls
+const secure = location.protocol === "https:" ? "; Secure" : ""
+localStorage.setItem(SESSION_KEY, token)       // read by database and edge-function calls
 localStorage.setItem(ROLE_KEY, role)
-document.cookie = `${SESSION_KEY}=${token}; path=/; max-age=86400; SameSite=Lax; Secure`  // read by /api routes
-document.cookie = `${ROLE_KEY}=${role}; path=/; max-age=86400; SameSite=Lax; Secure`
+document.cookie = `${SESSION_KEY}=${token}; path=/; max-age=86400; SameSite=Lax${secure}`  // read by /api routes
+document.cookie = `${ROLE_KEY}=${role}; path=/; max-age=86400; SameSite=Lax${secure}`
 ```
 
 In the reference app, call `useAuth().login(session.session_token, role)` instead of writing these yourself. Read the token later with `getStoredSessionToken()` from `lib/auth.ts`.
 
-> `Secure` cookies are not sent over plain `http://` except to `localhost`. Use HTTPS when testing on a LAN IP, or the API routes will answer 403.
+> Use HTTPS in production. Over plain `http://` anyone on the network can read the session token.
 
 ### 3.3 Validating, guarding and logging out
 
@@ -131,7 +135,7 @@ In the reference app, call `useAuth().login(session.session_token, role)` instea
 | Protect a client page | `useRequireAuth(["faculty"])` returns `authorized`. Only load data once `authorized` is true: it sends unauthenticated visitors to that page's login and other roles to their own home |
 | Protect a portal layout | `PortalLayout` (`components/portal-layout.tsx`) does the same for the college and department portals |
 | Protect a server page | `requireCollegeAdminId()` / `requireDepartmentAdmin()` in `lib/server.ts` (they redirect) |
-| Protect an API route | `getRequestSession(request, supabase, ["department_admin"])` in `lib/api-session.ts` returns `null` when the cookie is missing, expired or the role isn't allowed |
+| Protect an API route | `getRequestSession(request, ["department_admin"])` in `lib/api-session.ts` returns `null` when the cookie is missing, expired or the role isn't allowed |
 | Log out | `useAuth().logout()` deletes the session row and clears both storages |
 
 A forged or expired token is rejected everywhere: the pages redirect to login, API routes return `403`, and edge functions return `401`.
@@ -140,7 +144,7 @@ A forged or expired token is rejected everywhere: the pages redirect to login, A
 
 ## 4. Reading and writing data
 
-The pages read data directly with `supabase-js`. Tenancy is **not** enforced by the database (the RLS policies allow everything for the anon key), so every query must be scoped to the caller:
+The pages read data directly with `supabase-js`. The database enforces who may see and change what ([table](08-database-schema.md#who-can-read-and-change-what)). A change that is not allowed, or made after the session ended, comes back as an error with code `42501`. Still filter queries, so that a page shows only what it needs:
 
 ```ts
 import { getUserScope } from "@/lib/auth"

@@ -49,6 +49,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Diagnosis, minimal-change repair and absence stress test
+from assurance import router as assurance_router
+app.include_router(assurance_router)
+
 # Input Models
 class Course(BaseModel):
     sectionId: str

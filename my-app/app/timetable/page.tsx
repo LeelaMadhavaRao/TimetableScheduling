@@ -4,11 +4,12 @@ import { useEffect, useState, useCallback, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import { getSupabaseBrowserClient } from "@/lib/client"
 import { TimetableViewer } from "@/components/timetable-viewer"
+import { SharePanel } from "@/components/share-panel"
 import { Card, CardDescription, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Calendar, ArrowLeft, Loader2, RefreshCw, AlertCircle } from "lucide-react"
+import { Calendar, ArrowLeft, Loader2, RefreshCw, AlertCircle, Pencil } from "lucide-react"
 import Link from "next/link"
-import type { TimetableJob, Section, Faculty, Classroom } from "@/lib/database"
+import type { TimetableJob } from "@/lib/database"
 import { useAuth } from "@/contexts/AuthContext"
 import { getUserScope, ROLE_HOME } from "@/lib/auth"
 
@@ -30,6 +31,9 @@ interface TimetableSlotWithDetails {
 
 const SLOT_SELECT = "*, sections(name, year_level), subjects(name, code, subject_type), faculty(name, code), classrooms(name)"
 
+const runLabel = (job: TimetableJob) =>
+  job.message === "Edited by hand" ? "Edited by hand" : job.run_type === "reschedule" ? "Repair" : job.algorithm_mode === "enhanced" ? "Generated" : "Generated (baseline method)"
+
 export default function TimetablePage() {
   return (
     <Suspense fallback={null}>
@@ -45,9 +49,6 @@ function TimetablePageContent() {
   const [isLoading, setIsLoading] = useState(true)
   const [latestJob, setLatestJob] = useState<TimetableJob | null>(null)
   const [timetableSlots, setTimetableSlots] = useState<TimetableSlotWithDetails[]>([])
-  const [sections, setSections] = useState<Section[]>([])
-  const [faculty, setFaculty] = useState<Faculty[]>([])
-  const [classrooms, setClassrooms] = useState<Classroom[]>([])
   const [error, setError] = useState<string | null>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
@@ -117,12 +118,12 @@ function TimetablePageContent() {
           setTimetableSlots([])
           return
         }
-        const jobCount = new Set(data.map((row: { job_id: string }) => row.job_id)).size
+        const classes = new Set(data.map((row: { section_id: string }) => row.section_id)).size
         setLatestJob({
           id: "published",
           status: "completed",
           progress: 100,
-          message: `${departmentId ? "Department" : "College-wide"} view of ${jobCount} published timetable(s)`,
+          message: `${departmentId ? "Department" : "Whole college"}, ${classes} class${classes === 1 ? "" : "es"}`,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
           is_published: true,
@@ -130,46 +131,7 @@ function TimetablePageContent() {
         slotsData = data
       }
 
-      console.log("[TimetablePage] Fetched slots:", slotsData?.length || 0)
       setTimetableSlots(slotsData || [])
-
-      // Extract unique section, faculty, and classroom IDs from the timetable slots
-      const sectionIdsInTimetable = [...new Set(slotsData?.map((slot: { section_id: string }) => slot.section_id) || [])]
-      const facultyIdsInTimetable = [...new Set(slotsData?.map((slot: { faculty_id: string }) => slot.faculty_id) || [])]
-      const classroomIdsInTimetable = [...new Set(slotsData?.map((slot: { classroom_id: string }) => slot.classroom_id) || [])]
-
-      console.log("[TimetablePage] Section IDs in timetable:", sectionIdsInTimetable.length)
-      console.log("[TimetablePage] Faculty IDs in timetable:", facultyIdsInTimetable.length)
-      console.log("[TimetablePage] Classroom IDs in timetable:", classroomIdsInTimetable.length)
-
-      // Fetch only sections, faculty, and classrooms that are in the timetable
-      const [sectionsRes, facultyRes, classroomsRes] = await Promise.all([
-        supabase
-          .from("sections")
-          .select("*")
-          .in("id", sectionIdsInTimetable.length > 0 ? sectionIdsInTimetable : [""])
-          .order("year_level")
-          .order("name"),
-        supabase
-          .from("faculty")
-          .select("*")
-          .in("id", facultyIdsInTimetable.length > 0 ? facultyIdsInTimetable : [""])
-          .order("name"),
-        supabase
-          .from("classrooms")
-          .select("*")
-          .in("id", classroomIdsInTimetable.length > 0 ? classroomIdsInTimetable : [""])
-          .order("name")
-      ])
-
-      console.log("[TimetablePage] Fetched sections:", sectionsRes.data?.length || 0)
-      console.log("[TimetablePage] Fetched faculty:", facultyRes.data?.length || 0)
-      console.log("[TimetablePage] Fetched classrooms:", classroomsRes.data?.length || 0)
-
-      setSections(sectionsRes.data || [])
-      setFaculty(facultyRes.data || [])
-      setClassrooms(classroomsRes.data || [])
-
     } catch (err) {
       console.error("[TimetablePage] Exception:", err)
       setError("An unexpected error occurred")
@@ -186,8 +148,8 @@ function TimetablePageContent() {
   // Loading state with animated spinner
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
-        <div className="container mx-auto px-4 py-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 print:min-h-0 print:bg-none">
+        <div className="container mx-auto px-4 py-8 print:max-w-none print:p-0">
           <div className="mb-6">
             <Link href={backHref}>
               <Button variant="ghost" size="sm" className="mb-4">
@@ -222,8 +184,8 @@ function TimetablePageContent() {
   // Error state
   if (error) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
-        <div className="container mx-auto px-4 py-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 print:min-h-0 print:bg-none">
+        <div className="container mx-auto px-4 py-8 print:max-w-none print:p-0">
           <div className="mb-6">
             <Link href={backHref}>
               <Button variant="ghost" size="sm" className="mb-4">
@@ -255,8 +217,8 @@ function TimetablePageContent() {
   // No timetable available
   if (!latestJob) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
-        <div className="container mx-auto px-4 py-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 print:min-h-0 print:bg-none">
+        <div className="container mx-auto px-4 py-8 print:max-w-none print:p-0">
           <div className="mb-6">
             <Link href={backHref}>
               <Button variant="ghost" size="sm" className="mb-4">
@@ -301,53 +263,38 @@ function TimetablePageContent() {
   const useOptimized = latestJob.status === "completed"
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
-      <div className="container mx-auto px-4 py-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <div className="mb-6">
+    <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 print:min-h-0 print:bg-none">
+      <div className="container mx-auto px-4 py-8 print:max-w-none print:p-0">
+        <div className="mb-6 print:hidden">
           <Link href={backHref}>
             <Button variant="ghost" size="sm" className="mb-4">
               <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to dashboard
+              Back
             </Button>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 mb-2">
-                📅 Timetable Viewer
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-100 mb-1">
+                {latestJob.id === "published" || latestJob.is_published ? "Published timetable" : "Draft timetable"}
               </h1>
-              <p className="text-slate-600 dark:text-slate-400">View generated timetables by section or faculty</p>
+              <p className="text-slate-400">
+                {latestJob.id === "published" ? latestJob.message : `${runLabel(latestJob)}${useOptimized ? "" : " (first stage only)"} · ${new Date(latestJob.created_at).toLocaleString()}`}
+              </p>
             </div>
-            <Button
-              onClick={() => fetchTimetableData(true)}
-              variant="outline"
-              size="sm"
-              disabled={isRefreshing}
-              className="bg-white dark:bg-slate-800"
-            >
-              <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => fetchTimetableData(true)} variant="outline" size="sm" disabled={isRefreshing}>
+                <RefreshCw className={isRefreshing ? "animate-spin" : ""} />
+                Refresh
+              </Button>
+              {role === "department_admin" && useOptimized && (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={latestJob.id === "published" ? "/department/editor" : `/department/editor?job=${latestJob.id}`}><Pencil />Edit</Link>
+                </Button>
+              )}
+              {role === "department_admin" && latestJob.is_published && <SharePanel />}
+            </div>
           </div>
         </div>
-
-        <Card className="mb-6 hover:shadow-lg transition-shadow bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700">
-          <CardHeader className="bg-linear-to-r from-blue-50 to-cyan-50 dark:from-blue-950/30 dark:to-cyan-950/30">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-              <CardTitle className="text-slate-900 dark:text-slate-100">
-                {latestJob.id === "published"
-                  ? "✅ Published Timetables"
-                  : `${latestJob.run_type === "reschedule" ? "🔁 Rescheduled" : latestJob.algorithm_mode === "enhanced" ? "✨ After Enhancement" : "📋 Before Enhancement"}${useOptimized ? "" : " (base only)"} - Run ${latestJob.id.slice(0, 8)}${latestJob.is_published ? " • published" : ""}`}
-              </CardTitle>
-            </div>
-            <CardDescription className="text-slate-700 dark:text-slate-300">
-              {latestJob.message}
-              <span className="block mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Generated at: {new Date(latestJob.created_at).toLocaleString()} • {timetableSlots.length} slots scheduled
-              </span>
-            </CardDescription>
-          </CardHeader>
-        </Card>
 
         {timetableSlots.length === 0 ? (
           <Card className="flex flex-col items-center justify-center min-h-75 bg-white dark:bg-slate-900">
@@ -366,13 +313,7 @@ function TimetablePageContent() {
             </CardContent>
           </Card>
         ) : (
-          <TimetableViewer
-            timetableSlots={timetableSlots}
-            sections={sections}
-            faculty={faculty}
-            classrooms={classrooms}
-            isOptimized={useOptimized}
-          />
+          <TimetableViewer slots={timetableSlots} />
         )}
       </div>
     </div>

@@ -9,8 +9,7 @@ import { Edit, Trash2, Clock, Search } from "lucide-react"
 import type { Faculty, Department } from "@/lib/database"
 import { FacultyDialog } from "./faculty-dialog"
 import { AvailabilityDialog } from "./availability-dialog"
-import { getSupabaseBrowserClient } from "@/lib/client"
-import { useRouter } from "next/navigation"
+import { confirmAndDelete } from "@/lib/rows"
 
 interface FacultyWithDept extends Faculty {
   departments?: Department | null
@@ -29,42 +28,11 @@ export function FacultyList({ faculty: initialFaculty, departments }: FacultyLis
   const [showAvailability, setShowAvailability] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const router = useRouter()
 
-  useEffect(() => {
-    const supabase = getSupabaseBrowserClient()
-
-    // Subscribe to faculty table changes
-    const channel = supabase
-      .channel("faculty-changes")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "faculty" },
-        (payload: { new: Record<string, unknown>; old: Record<string, unknown>; eventType: string }) => {
-          console.log("[Faculty] Database change detected:", payload)
-          router.refresh()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [router])
-
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this faculty member?")) return
-
-    const supabase = getSupabaseBrowserClient()
-    const { error } = await supabase.from("faculty").delete().eq("id", id)
-
-    if (error) {
-      setErrorMsg("Error deleting faculty: " + error.message)
-      return
-    }
-
-    setErrorMsg(null)
-    setFaculty(faculty.filter((f) => f.id !== id))
+  const handleDelete = async (id: string, name: string) => {
+    const { deleted, error } = await confirmAndDelete("faculty", id, name)
+    setErrorMsg(error)
+    if (deleted) setFaculty((rows) => rows.filter((row) => row.id !== id))
   }
 
   // Filter faculty based on search query
@@ -124,6 +92,8 @@ export function FacultyList({ faculty: initialFaculty, departments }: FacultyLis
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
                       <Button
+                        title="Available times"
+                        aria-label={`Available times: ${member.name}`}
                         variant="outline"
                         size="sm"
                         onClick={() => {
@@ -131,18 +101,18 @@ export function FacultyList({ faculty: initialFaculty, departments }: FacultyLis
                           setShowAvailability(true)
                         }}
                       >
-                        <Clock className="w-4 h-4 text-black" />
+                        <Clock className="w-4 h-4" />
                       </Button>
                       <FacultyDialog
                         faculty={member}
                         departments={departments}
                         trigger={
-                          <Button variant="outline" size="sm">
-                            <Edit className="w-4 h-4 text-black" />
+                          <Button title="Edit" aria-label={`Edit: ${member.name}`} variant="outline" size="sm">
+                            <Edit className="w-4 h-4" />
                           </Button>
                         }
                       />
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(member.id)}>
+                      <Button title="Delete" aria-label={`Delete: ${member.name}`} variant="outline" size="sm" onClick={() => handleDelete(member.id, member.name)}>
                         <Trash2 className="w-4 h-4 text-red-400" />
                       </Button>
                     </div>

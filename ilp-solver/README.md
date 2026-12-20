@@ -77,6 +77,11 @@ exclusion constraint `Σ L[a ∈ A_k] ≤ |C| − ⌈τ·|C|⌉` forces at least
 Returns `solutions` (one assignment list per solution), `objectiveWeights` and
 `pairwiseHamming`. Used by the enhanced ("after enhancement") pipeline to seed NSGA-II.
 
+### `POST /diagnose`, `POST /repair`, `POST /complete`, `POST /resilience`
+Feasibility diagnosis with a minimal conflict set, least disruptive repair with a proof of
+minimality, and the absence stress test. Implemented in `assurance.py`; called by the app's
+`/api/timetable/assurance` route. Tests: `python -m unittest test_assurance`.
+
 ### `POST /solve-labs`
 Solve the lab scheduling problem
 

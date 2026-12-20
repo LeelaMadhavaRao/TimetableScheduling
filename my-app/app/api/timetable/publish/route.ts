@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getSupabaseServerClient } from "@/lib/server"
+import { getServiceClient } from "@/lib/server"
 import { getRequestSession } from "@/lib/api-session"
+import { getEditableJob, getJobSlots } from "@/lib/editor-server"
 
 // Publishing makes a department's timetable binding: its faculty and room periods become
 // occupied time for every other department of the college (see committed_timetable and
 // publish_timetable_job in scripts/021_college_department_hierarchy.sql).
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await getSupabaseServerClient()
-    const session = await getRequestSession(request, supabase, ['department_admin'])
+    const supabase = getServiceClient()
+    const session = await getRequestSession(request, ['department_admin'])
     if (!session) {
       return NextResponse.json({ success: false, message: "Only department administrators can publish timetables" }, { status: 403 })
     }
@@ -55,6 +56,24 @@ export async function POST(request: NextRequest) {
         },
         { status: 409 }
       )
+    }
+
+    // A version that was replaced gave up its classes: put them back from the copy kept then
+    const stored = await getEditableJob(supabase, { departmentId: admin.department_id }, jobId)
+    if (stored && !stored.is_published) {
+      const { count } = await supabase.from('timetable_optimized').select('id', { count: 'exact', head: true }).eq('job_id', jobId)
+      const slots = await getJobSlots(supabase, stored)
+      if (slots.length > (count ?? 0)) {
+        const { error: clearError } = await supabase.from('timetable_optimized').delete().eq('job_id', jobId)
+        const { error: restoreError } = clearError ? { error: clearError } : await supabase.from('timetable_optimized').insert(slots.map((slot) => ({ ...slot, job_id: jobId })))
+        if (restoreError) {
+          console.error("Restore error:", restoreError)
+          const message = restoreError.code === '23503'
+            ? "A teacher, room, class or subject of this version has been deleted since. Open it in the editor, change one class to start a new draft, then publish that."
+            : restoreError.message
+          return NextResponse.json({ success: false, message }, { status: 409 })
+        }
+      }
     }
 
     const { data, error } = await supabase.rpc('publish_timetable_job', { p_job_id: jobId })

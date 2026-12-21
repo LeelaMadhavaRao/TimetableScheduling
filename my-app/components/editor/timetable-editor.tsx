@@ -5,8 +5,8 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react"
 import { AlertTriangle, ArrowLeftRight, Check, ChevronLeft, ChevronRight, CloudOff, Loader2, Lock, LockOpen, Redo2, Sparkles, Star, Undo2, Upload, Wand2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { placeLabel, type EditorCourse, type EditorSlot, type MissingClass, type Target } from "@/lib/timetable-editor"
-import { DAYS, PERIOD_TIMINGS } from "@/lib/timetable"
+import { placeLabel, roomsOf, sectionsOf, teachersOf, type EditorCourse, type EditorSlot, type MissingClass, type Target } from "@/lib/timetable-editor"
+import { weekDays, weekPeriods } from "@/lib/week-view"
 import { newSlotId, useEditor, type Loaded } from "./use-editor"
 
 type View = "class" | "teacher" | "room" | "day"
@@ -36,6 +36,8 @@ const usable = (t?: Target) => !!t && (t.kind === "free" || t.kind === "swap" ||
 export function TimetableEditor({ loaded }: { loaded: Loaded }) {
   const ed = useEditor(loaded)
   const { board, problem, slots } = ed
+  const DAYS = useMemo(() => weekDays(board.week), [board.week])
+  const columns = useMemo(() => weekPeriods(board.week), [board.week])
 
   const [view, setView] = useState<View>("class")
   const [chosen, setChosen] = useState<Record<View, string>>({ class: "", teacher: "", room: "", day: "0" })
@@ -75,9 +77,9 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
     setMessage(null)
     setSelectedId(null)
     setHover(null)
-    setFromTray((old) => (old?.course === m.course ? null : { id: newSlotId(), course: m.course, facultyId: c.facultyId, roomId: "", day: -1, start: 0, length: m.length }))
+    setFromTray((old) => (old?.course === m.course && old.length === m.length ? null : { id: newSlotId(), course: m.course, facultyId: c.facultyId, roomId: "", day: -1, start: 0, length: m.length }))
     // Show the class being placed, so the free cells are in view
-    if (view === "class") setChosen((x) => ({ ...x, class: c.sectionId }))
+    if (view === "class") setChosen((x) => ({ ...x, class: sectionsOf(c).includes(x.class) ? x.class : c.sectionId }))
   }
 
   /** A lab covers several periods: whichever of them is pointed at, use the best start that covers it */
@@ -150,16 +152,16 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
 
   const options = useMemo(() => {
     const section = new Map<string, string>()
-    for (const c of problem.courses) section.set(c.sectionId, c.sectionName)
-    const teaching = new Set([...problem.courses.map((c) => c.facultyId), ...slots.map((s) => s.facultyId)])
-    const rooms = new Set(slots.map((s) => s.roomId))
+    for (const c of problem.courses) sectionsOf(c).forEach((id, i, all) => section.set(id, all.length > 1 ? (c.sectionName.split(" + ")[i] ?? c.sectionName) : c.sectionName))
+    const teaching = new Set([...problem.courses.flatMap((c) => c.link?.parts.map((p) => p.facultyId) ?? [c.facultyId]), ...slots.map((s) => s.facultyId)])
+    const rooms = new Set(slots.flatMap(roomsOf))
     return {
       class: [...section].map(([id, label]) => ({ id, label })),
       teacher: problem.faculty.filter((f) => teaching.has(f.id)).map((f) => ({ id: f.id, label: `${f.name} (${f.code})` })).sort((a, b) => a.label.localeCompare(b.label)),
       room: problem.rooms.filter((r) => rooms.has(r.id)).map((r) => ({ id: r.id, label: r.name })).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })),
       day: DAYS.map((d, i) => ({ id: String(i), label: d })),
     }
-  }, [problem, slots])
+  }, [problem, slots, DAYS])
   const list = options[view]
   const current = list.find((o) => o.id === chosen[view]) ?? list[0]
   const step = (by: number) => {
@@ -170,19 +172,20 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
   const rows = useMemo(() => {
     if (view === "day") return options.class.map((c) => ({ key: c.id, label: c.label, day: Number(current?.id ?? 0), section: c.id as string | null }))
     return DAYS.map((d, i) => ({ key: d, label: d, day: i, section: null as string | null }))
-  }, [view, options.class, current?.id])
+  }, [view, options.class, current?.id, DAYS])
 
   const inRow = useMemo(() => {
     const out = new Map<string, EditorSlot[]>()
     for (const s of slots) {
-      const section = board.courses.get(s.course)?.sectionId
-      const match = view === "class" ? section === current?.id : view === "teacher" ? s.facultyId === current?.id : view === "room" ? s.roomId === current?.id : String(s.day) === current?.id
+      const c = board.courses.get(s.course)
+      const sections = c ? sectionsOf(c) : []
+      const id = current?.id ?? ""
+      const match = view === "class" ? sections.includes(id) : view === "teacher" ? teachersOf(s, c).includes(id) : view === "room" ? roomsOf(s).includes(id) : String(s.day) === id
       if (!match) continue
-      const key = view === "day" ? section! : DAYS[s.day]
-      out.set(key, [...(out.get(key) || []), s])
+      for (const key of view === "day" ? sections : [DAYS[s.day]]) out.set(key, [...(out.get(key) || []), s])
     }
     return out
-  }, [slots, view, current?.id, board])
+  }, [slots, view, current?.id, board, DAYS])
 
   const busyNote = (day: number, p: number): string | undefined => {
     if (view === "teacher") return problem.busyFaculty[current?.id ?? ""]?.[`${day}-${p}`]
@@ -197,13 +200,17 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
     const c = board.courses.get(s.course)!
     const active = s.id === selectedId
     const broken = problems.some((x) => x.slotId === s.id)
+    // Linked class: only the parts that concern the teacher or room on screen
+    const parts = (c.link?.parts ?? [])
+      .map((p, i) => ({ name: c.partNames?.[i] ?? "", facultyId: p.facultyId, roomId: roomsOf(s)[i] }))
+      .filter((p) => (view === "teacher" ? p.facultyId === current?.id : view === "room" ? p.roomId === current?.id : true))
     return (
       <div
         key={s.id}
         role="button"
         tabIndex={0}
         aria-pressed={active}
-        aria-label={`${c.subjectName}, ${c.sectionName}, ${board.teacherName(s.facultyId)}, ${board.roomName(s.roomId)}, ${placeLabel(s.day, s.start, s.length)}${s.locked ? ", locked" : ""}`}
+        aria-label={`${c.subjectName}, ${c.sectionName}, ${teachersOf(s, c).map(board.teacherName).join(", ")}, ${roomsOf(s).map(board.roomName).join(", ")}, ${placeLabel(s.day, s.start, s.length)}${s.locked ? ", locked" : ""}`}
         draggable={!s.locked}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move"
@@ -226,15 +233,20 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
         className={`relative h-full rounded-md border px-2 py-1.5 text-left outline-offset-2 ${s.locked ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${hue(c.subjectCode)} ${active ? "ring-2 ring-white" : ""} ${broken ? "ring-2 ring-red-500" : ""} ${selected && !active && !usable(t) ? "opacity-45" : ""}`}
       >
         <div className="flex items-start justify-between gap-1">
-          <span className="text-sm font-semibold text-white leading-tight">{c.subjectCode}</span>
+          <span className="text-sm font-semibold text-white leading-tight">{c.link ? c.link.name : c.subjectCode}</span>
           <span className="flex shrink-0 gap-0.5 pt-0.5">
             {broken && <AlertTriangle className="size-3.5 text-red-400" aria-label="Breaks a rule" />}
             {s.locked && <Lock className="size-3.5 text-amber-300" aria-label="Locked" />}
           </span>
         </div>
         {view !== "class" && view !== "day" && <div className="text-xs text-slate-100 truncate">{c.sectionName}</div>}
-        {view !== "teacher" && <div className="text-xs text-slate-200 truncate">{board.teacherName(s.facultyId)}</div>}
-        {view !== "room" && <div className="text-xs text-slate-300 truncate">{board.roomName(s.roomId)}</div>}
+        {parts.map((p, i) => (
+          <div key={i} className="text-xs text-slate-200 truncate" title={`${p.name}: ${board.teacherName(p.facultyId)}, ${board.roomName(p.roomId)}`}>
+            {[p.name, view === "teacher" ? "" : board.teacherName(p.facultyId), view === "room" ? "" : board.roomName(p.roomId)].filter(Boolean).join(" · ")}
+          </div>
+        ))}
+        {!c.link && view !== "teacher" && <div className="text-xs text-slate-200 truncate">{board.teacherName(s.facultyId)}</div>}
+        {!c.link && view !== "room" && <div className="text-xs text-slate-300 truncate">{board.roomName(s.roomId)}</div>}
         {usable(t) && !active && (
           <button
             type="button"
@@ -261,8 +273,9 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
       ? { tone: "text-slate-200", text: "Green cells are free. Amber cells swap or make room. Point at any other cell to see why it is blocked." }
       : { tone: "text-slate-300", text: message ?? "Drag a class to move it, or click it and then click a green cell." }
 
+  const ofSelected = (section: string | null) => !section || (!!selectedCourse && sectionsOf(selectedCourse).includes(section))
   const cellProps = (day: number, period: number, section: string | null) => {
-    if (!selected || (section && section !== selectedCourse?.sectionId)) return {}
+    if (!selected || !ofSelected(section)) return {}
     const t = targetAt(day, period)
     return {
       onDragOver: (e: React.DragEvent) => {
@@ -326,9 +339,9 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
             <thead>
               <tr>
                 <th scope="col" className="w-20 border-b border-slate-700 p-2 text-left text-xs font-medium text-slate-400">{view === "day" ? "Class" : "Day"}</th>
-                {PERIOD_TIMINGS.map((t) => (
+                {columns.map((t) => (
                   <Fragment key={t.period}>
-                    {t.period === 5 && <th aria-label="Lunch" className="w-3 border-b border-slate-700 bg-slate-800/60" />}
+                    {t.breakBefore && <th aria-label={t.breakBefore} title={t.breakBefore} className="w-3 border-b border-slate-700 bg-slate-800/60" />}
                     <th scope="col" className="border-b border-slate-700 p-2 text-center">
                       <div className="text-sm font-semibold text-white">P{t.period}</div>
                       <div className="text-xs font-normal text-slate-400">{t.start}–{t.end}</div>
@@ -341,12 +354,14 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
               {rows.map((row) => {
                 const here = inRow.get(row.key) || []
                 const cells: React.ReactNode[] = []
-                for (let p = 1; p <= 8; ) {
-                  if (p === 5) cells.push(<td key="lunch" className="border-b border-slate-700 bg-slate-800/60" />)
+                for (let p = 1; p <= columns.length; ) {
+                  if (columns[p - 1].breakBefore) cells.push(<td key={`break-${p}`} className="border-b border-slate-700 bg-slate-800/60" />)
                   const starting = here.filter((s) => s.start === p)
                   const span = Math.max(1, ...starting.map((s) => s.length))
                   const inside = here.filter((s) => s.start >= p && s.start < p + span)
-                  const relevant = !!selected && (!row.section || row.section === selectedCourse?.sectionId)
+                  // A class may run through a short tea break; its cell then covers that column too
+                  const breaks = columns.slice(p, p + span - 1).filter((c) => c.breakBefore).length
+                  const relevant = !!selected && ofSelected(row.section)
                   const t = relevant ? targetAt(row.day, p) : undefined
                   const star = relevant && bestStarts.slice(0, 3).some((b) => b.kind === "free" && b.day === row.day && p >= b.start && p < b.start + selected!.length)
                   const isHover = hover?.day === row.day && hover.period === p && relevant
@@ -355,7 +370,7 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
                   cells.push(
                     <td
                       key={p}
-                      colSpan={span}
+                      colSpan={span + breaks}
                       {...props}
                       className={`h-[4.5rem] border-b border-l border-slate-700/70 p-1 align-top transition-colors ${t ? TARGET_STYLE[t.kind] : selected && row.section ? "opacity-40" : ""} ${isHover ? "brightness-150" : ""}`}
                     >
@@ -436,18 +451,24 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
                 )}
               </div>
 
-              <TeacherPicker course={selectedCourse} ed={ed} onChange={(text) => { clear(); setMessage(text) }} />
+              {selectedCourse.link ? <p className="text-sm text-slate-400">These classes move together. Change their teachers under Groups.</p> : <TeacherPicker course={selectedCourse} ed={ed} onChange={(text) => { clear(); setMessage(text) }} />}
 
               {!fromTray && (
                 <>
-                  <label className="block text-sm font-medium text-slate-200">
-                    Room
-                    <select value={selected.roomId} onChange={(e) => ed.patch(selected.id, { roomId: e.target.value })} className="mt-1 h-9 w-full rounded-md border border-slate-600 bg-slate-900 px-2 text-sm font-normal text-white">
-                      {board.roomOptions(selected).map((r) => (
-                        <option key={r.id} value={r.id} disabled={!!r.blocker && r.id !== selected.roomId}>{r.name} · {r.capacity} seats{r.blocker ? ` · ${r.blocker}` : ""}</option>
+                  {roomsOf(selected).map((roomId, part) => <label key={part} className="block text-sm font-medium text-slate-200">
+                    Room{selectedCourse.partNames ? ` for ${selectedCourse.partNames[part]}` : ""}
+                    <select
+                      value={roomId}
+                      onChange={(e) => {
+                        const rooms = roomsOf(selected).map((r, i) => (i === part ? e.target.value : r))
+                        ed.patch(selected.id, selectedCourse.link ? { rooms, roomId: rooms[0] } : { roomId: rooms[0] })
+                      }}
+                      className="mt-1 h-9 w-full rounded-md border border-slate-600 bg-slate-900 px-2 text-sm font-normal text-white">
+                      {board.roomOptions(selected, part).map((r) => (
+                        <option key={r.id} value={r.id} disabled={!!r.blocker && r.id !== roomId}>{r.name} · {r.capacity} seats{r.blocker ? ` · ${r.blocker}` : ""}</option>
                       ))}
                     </select>
-                  </label>
+                  </label>)}
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => ed.patch(selected.id, { locked: !selected.locked })} title="L">
                       {selected.locked ? <LockOpen /> : <Lock />}{selected.locked ? "Unlock" : "Lock here"}
@@ -472,9 +493,9 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
               <ul className="max-h-72 space-y-1.5 overflow-y-auto">
                 {missing.map((m) => {
                   const c = board.courses.get(m.course)!
-                  const active = fromTray?.course === m.course
+                  const active = fromTray?.course === m.course && fromTray.length === m.length
                   return (
-                    <li key={m.course}>
+                    <li key={`${m.course}-${m.length}`}>
                       <button
                         type="button"
                         aria-pressed={active}
@@ -487,8 +508,8 @@ export function TimetableEditor({ loaded }: { loaded: Loaded }) {
                         onClick={() => pickMissing(m)}
                         className={`w-full cursor-grab rounded-md border px-3 py-2 text-left ${hue(c.subjectCode)} ${active ? "ring-2 ring-white" : ""}`}
                       >
-                        <span className="text-sm font-semibold text-white">{c.subjectCode} · {c.sectionName}</span>
-                        <span className="block text-xs text-slate-200">{m.length > 1 ? `${m.length}-period lab` : `${m.count} period${m.count === 1 ? "" : "s"}`} · {board.teacherName(c.facultyId)}</span>
+                        <span className="text-sm font-semibold text-white">{c.link ? c.link.name : c.subjectCode} · {c.sectionName}</span>
+                        <span className="block text-xs text-slate-200">{m.length > 1 || c.link ? `${m.count > 1 ? `${m.count} × ` : ""}${m.length}-period ${c.link ? "session" : "lab"}` : `${m.count} period${m.count === 1 ? "" : "s"}`} · {c.link ? c.subjectCode : board.teacherName(c.facultyId)}</span>
                       </button>
                     </li>
                   )

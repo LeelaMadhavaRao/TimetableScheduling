@@ -9,8 +9,10 @@
 
 import { GATimetableOptimizer } from "./baseline-ga.ts"
 import { ILPTimetableGenerator } from "./base-generator.ts"
-import { buildSchedulingContext, evaluateHardConstraints, SchedulingContext } from "./constraints.ts"
+import { buildSchedulingContext, ContextOptions, evaluateHardConstraints, SchedulingContext } from "./constraints.ts"
 import { NSGA2TimetableOptimizer, ParetoSolution } from "./enhanced-ga.ts"
+import { explainMissing, flexSeeds } from "./flex-generator.ts"
+import { Activity, LinkedResult, placeLinked } from "./linked.ts"
 import {
   computeObjectives,
   convergenceGeneration,
@@ -28,8 +30,57 @@ import {
   CourseAssignment,
   FacultyAvailabilitySlot,
   Occupancy,
+  sessionLength,
   TimetableSlot,
 } from "./scheduling-types.ts"
+import { DEFAULT_WEEK, isDefaultWeek } from "./week.ts"
+
+/**
+ * The original generators know only the fixed calendar. A college with its own week or rules,
+ * teacher limits or linked classes uses the calendar-free generator instead.
+ */
+export function needsFlexibleGenerator(options: ContextOptions, activities: Activity[], courses: CourseAssignment[]): boolean {
+  return courses.some((c) => c.subjectType === "lab" && sessionLength(c) < c.periodsPerWeek) || activities.length > 0 || !isDefaultWeek(options.week ?? DEFAULT_WEEK) || (options.teacherPerDay?.size ?? 0) > 0
+}
+
+export interface FlexibleBase {
+  /** Linked classes; kept out of the optimizer and saved with every version */
+  linked: LinkedResult
+  seeds: TimetableSlot[][]
+  missing: { section: string; subject: string; faculty: string; expected: number; scheduled: number; reason: string }[]
+  ctx: SchedulingContext
+  timeMs: number
+}
+
+/** Base stage for any calendar: linked classes first, then diverse complete timetables around them */
+export function runFlexibleBase(courses: CourseAssignment[], rooms: ClassroomOption[], availability: FacultyAvailabilitySlot[], occupancy: Occupancy, options: ContextOptions, activities: Activity[]): FlexibleBase {
+  const started = Date.now()
+  const load = new Map<string, number>()
+  for (const c of courses) load.set(c.facultyId, (load.get(c.facultyId) || 0) + c.periodsPerWeek)
+  const base = { week: options.week ?? DEFAULT_WEEK, rooms, availability, occupancy, teacherPerDay: options.teacherPerDay ?? new Map(), avoid: options.avoid ?? new Map(), load }
+
+  // Where the linked classes sit can make the rest impossible, so a few layouts are tried
+  let best: { linked: LinkedResult; ctx: SchedulingContext; results: ReturnType<typeof flexSeeds>; lost: number } | null = null
+  for (let layout = 0; layout < (activities.length > 0 ? 4 : 1); layout++) {
+    const linked = placeLinked(activities, base, 1 + layout * 17)
+    const ctx = buildSchedulingContext(courses, rooms, availability, occupancy, { ...options, fixed: linked.slots })
+    const results = flexSeeds(ctx, DIVERSIFICATION.seedCount, activities.length > 0 ? 500 : 1500)
+    const lost = results[0].missing.reduce((n, m) => n + m.periods, 0) + linked.missing.length * 100
+    if (!best || lost < best.lost) best = { linked, ctx, results, lost }
+    if (lost === 0) break
+  }
+  const { linked, ctx, results } = best!
+  return {
+    linked,
+    ctx,
+    seeds: results.map((x) => x.slots),
+    missing: results[0].missing.map((m) => ({
+      section: m.course.sectionName, subject: m.course.subjectName, faculty: m.course.facultyCode,
+      expected: m.course.periodsPerWeek, scheduled: m.course.periodsPerWeek - m.periods, reason: explainMissing(ctx, m.course),
+    })),
+    timeMs: Date.now() - started,
+  }
+}
 
 /** Same budget for both modes */
 export const COMPARISON_BUDGET = { populationSize: 20, generations: 30 }
@@ -58,6 +109,7 @@ export async function runBaseStage(
   rooms: ClassroomOption[],
   availability: FacultyAvailabilitySlot[],
   occupancy: Occupancy,
+  options: ContextOptions = {},
 ): Promise<BaseStageResult> {
   const started = Date.now()
   const generator = new ILPTimetableGenerator(courses, rooms, availability, { occupancy })
@@ -71,7 +123,7 @@ export async function runBaseStage(
 
   // Only hard-feasible seeds with the best achievable coverage enter the NSGA-II population
   // (a seed that already breaks a rule would pass the violation on to its offspring)
-  const ctx = buildSchedulingContext(courses, rooms, availability, occupancy)
+  const ctx = buildSchedulingContext(courses, rooms, availability, occupancy, options)
   const reports = result.seeds.map((s) => evaluateHardConstraints(s.slots, ctx))
   // Coverage is compared separately below, so "clean" means no other rule is broken
   const clean = result.seeds.filter((_, i) => reports[i].totalViolations - reports[i].coverageDeficitPeriods === 0)

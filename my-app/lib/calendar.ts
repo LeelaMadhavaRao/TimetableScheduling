@@ -1,7 +1,7 @@
 // iCalendar (RFC 5545) output, accepted by Google Calendar, Outlook and Apple Calendar.
 
-import { addDays, weekStart } from "./cover.ts"
-import { PERIOD_TIMINGS } from "./timetable.ts"
+import { addDays, dayIndex, weekStart } from "./cover.ts"
+import { DEFAULT_WEEK, type Week } from "../supabase/functions/_shared/week.ts"
 
 export interface CalendarClass {
   id: string
@@ -17,11 +17,7 @@ export interface CalendarClass {
 /** India has no daylight saving time, so one fixed offset is enough */
 const TZ = "Asia/Kolkata"
 
-/** The timings are written on a 12-hour clock; periods 5-8 are in the afternoon */
-const clock = (time: string, period: number) => {
-  const [h, m] = time.split(":").map(Number)
-  return `${String(period >= 5 && h < 12 ? h + 12 : h).padStart(2, "0")}${String(m).padStart(2, "0")}00`
-}
+const clock = (time: string) => `${time.replace(":", "")}00`
 const escape = (s: string) => s.replace(/\\/g, "\\\\").replace(/([;,])/g, "\\$1").replace(/\r?\n/g, "\\n")
 
 /** Lines longer than 75 bytes continue on the next line after a space */
@@ -42,8 +38,15 @@ function fold(line: string): string {
   return [...out, current].join("\r\n")
 }
 
-/** Weekly events from the week of `from` for `weeks` weeks */
-export function buildCalendar(name: string, classes: CalendarClass[], from: string, weeks = 26): string {
+export interface CalendarOptions {
+  weeks?: number
+  week?: Week
+  /** Dates without classes: holidays and exam days */
+  closed?: string[]
+}
+
+/** Weekly events from the week of `from` for `weeks` weeks, leaving out the closed dates */
+export function buildCalendar(name: string, classes: CalendarClass[], from: string, { weeks = 26, week = DEFAULT_WEEK, closed = [] }: CalendarOptions = {}): string {
   const monday = weekStart(from)
   const stamp = `${from.replace(/-/g, "")}T000000Z`
   const lines = [
@@ -53,12 +56,17 @@ export function buildCalendar(name: string, classes: CalendarClass[], from: stri
     "END:STANDARD", "END:VTIMEZONE",
   ]
   for (const c of classes) {
+    const first = week.periods[c.startPeriod - 1]
+    const last = week.periods[c.endPeriod - 1]
+    if (!first || !last) continue // the college has shortened its day since
     const date = addDays(monday, c.day).replace(/-/g, "")
+    const off = closed.filter((d) => dayIndex(d) === c.day && d >= monday && d < addDays(monday, weeks * 7))
     lines.push(
       "BEGIN:VEVENT", `UID:${c.id}@timetable`, `DTSTAMP:${stamp}`,
-      `DTSTART;TZID=${TZ}:${date}T${clock(PERIOD_TIMINGS[c.startPeriod - 1].start, c.startPeriod)}`,
-      `DTEND;TZID=${TZ}:${date}T${clock(PERIOD_TIMINGS[c.endPeriod - 1].end, c.endPeriod)}`,
+      `DTSTART;TZID=${TZ}:${date}T${clock(first.start)}`,
+      `DTEND;TZID=${TZ}:${date}T${clock(last.end)}`,
       `RRULE:FREQ=WEEKLY;COUNT=${weeks}`,
+      ...(off.length > 0 ? [`EXDATE;TZID=${TZ}:${off.map((d) => `${d.replace(/-/g, "")}T${clock(first.start)}`).join(",")}`] : []),
       `SUMMARY:${escape(c.title)}`, `LOCATION:${escape(c.location)}`, `DESCRIPTION:${escape(c.description)}`,
       "END:VEVENT",
     )

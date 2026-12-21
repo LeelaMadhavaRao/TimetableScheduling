@@ -1,184 +1,159 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useEffect, useMemo, useState } from "react"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { Plus, Trash2 } from "lucide-react"
-import type { Faculty, FacultyAvailability, DayOfWeek, Period } from "@/lib/database"
-import { DAYS } from "@/lib/timetable"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useWeek } from "@/components/use-week"
 import { getSupabaseBrowserClient } from "@/lib/client"
+import type { Faculty } from "@/lib/database"
+import { weekDays, weekPeriods } from "@/lib/week-view"
 
-interface AvailabilityDialogProps {
+interface Props {
   faculty: Faculty
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-interface BookedSlot {
-  day_of_week: number
-  start_period: number
-  end_period: number
-  label: string
+type Mark = "ok" | "avoid" | "off"
+const NEXT: Record<Mark, Mark> = { ok: "avoid", avoid: "off", off: "ok" }
+const LOOK: Record<Mark, { label: string; text: string; style: string }> = {
+  ok: { label: "Available", text: "", style: "bg-emerald-500/15 hover:bg-emerald-500/30" },
+  avoid: { label: "Rather not", text: "Rather not", style: "bg-amber-500/25 text-amber-100 hover:bg-amber-500/40" },
+  off: { label: "Not available", text: "Away", style: "bg-slate-950/70 text-slate-400 hover:bg-slate-900" },
 }
 
-export function AvailabilityDialog({ faculty, open, onOpenChange }: AvailabilityDialogProps) {
-  const [availabilities, setAvailabilities] = useState<FacultyAvailability[]>([])
-  const [booked, setBooked] = useState<BookedSlot[]>([])
-  const [loading, setLoading] = useState(true)
-  const [formData, setFormData] = useState({
-    day_of_week: "0" as string,
-    start_period: "1" as string,
-    end_period: "4" as string,
-  })
-  const [periodError, setPeriodError] = useState("")
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+/** When a teacher can teach, when they would rather not, and their daily limit: one grid, one save */
+export function AvailabilityDialog({ faculty, open, onOpenChange }: Props) {
+  const week = useWeek()
+  const days = useMemo(() => weekDays(week), [week])
+  const columns = useMemo(() => weekPeriods(week), [week])
+  const [marks, setMarks] = useState<Record<string, Mark>>({})
+  const [limit, setLimit] = useState(0)
+  const [oldRows, setOldRows] = useState<string[]>([])
+  const [booked, setBooked] = useState<Map<string, string>>(new Map())
+  const [busy, setBusy] = useState<"load" | "save" | null>("load")
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (open) {
-      fetchAvailabilities()
-      fetchBooked()
+    if (!open) return
+    let live = true
+    const db = getSupabaseBrowserClient()
+    const load = async () => {
+      setBusy("load")
+      setError(null)
+      const [rows, wishes, taught] = await Promise.all([
+        db.from("faculty_availability").select("id, day_of_week, start_period, end_period").eq("faculty_id", faculty.id),
+        db.from("faculty").select("max_per_day, avoid_slots").eq("id", faculty.id).maybeSingle(),
+        db.from("committed_timetable").select("day_of_week, start_period, end_period, section_id, subject_id").eq("faculty_id", faculty.id),
+      ])
+      const ids = (key: "section_id" | "subject_id") => [...new Set((taught.data || []).map((r: Record<string, string>) => r[key]))]
+      const [sections, subjects] = await Promise.all([
+        db.from("sections").select("id, name").in("id", ids("section_id")),
+        db.from("subjects").select("id, code").in("id", ids("subject_id")),
+      ])
+      if (!live) return
+      const name = new Map<string, string>([
+        ...(sections.data || []).map((s: { id: string; name: string }): [string, string] => [s.id, s.name]),
+        ...(subjects.data || []).map((s: { id: string; code: string }): [string, string] => [s.id, s.code]),
+      ])
+      const declared = new Set<string>()
+      for (const r of rows.data || []) for (let p = r.start_period; p <= r.end_period; p++) declared.add(`${r.day_of_week}-${p}`)
+      const next: Record<string, Mark> = {}
+      days.forEach((_, d) =>
+        columns.forEach(({ period }) => {
+          const key = `${d}-${period}`
+          if (declared.size > 0 && !declared.has(key)) next[key] = "off"
+          else if ((wishes.data?.avoid_slots || []).includes(key)) next[key] = "avoid"
+        }),
+      )
+      const used = new Map<string, string>()
+      for (const r of taught.data || []) {
+        const label = [name.get(r.subject_id), name.get(r.section_id)].filter(Boolean).join(" ")
+        for (let p = r.start_period; p <= r.end_period; p++) used.set(`${r.day_of_week}-${p}`, label || "Teaching")
+      }
+      setMarks(next)
+      setLimit(wishes.data?.max_per_day || 0)
+      setOldRows((rows.data || []).map((r: { id: string }) => r.id))
+      setBooked(used)
+      if (rows.error) setError(rows.error.message)
+      setBusy(null)
     }
-  }, [open])
+    load()
+    return () => {
+      live = false
+    }
+  }, [open, faculty.id, days, columns])
 
-  // Periods already committed by published department timetables
-  const fetchBooked = async () => {
-    const supabase = getSupabaseBrowserClient()
-    const { data: rows } = await supabase
-      .from("committed_timetable")
-      .select("day_of_week, start_period, end_period, section_id, subject_id")
-      .eq("faculty_id", faculty.id)
-    if (!rows || rows.length === 0) {
-      setBooked([])
-      return
-    }
-    const sectionIds = [...new Set(rows.map((r: { section_id: string }) => r.section_id))]
-    const subjectIds = [...new Set(rows.map((r: { subject_id: string }) => r.subject_id))]
-    const [{ data: sections }, { data: subjects }] = await Promise.all([
-      supabase.from("sections").select("id, name").in("id", sectionIds),
-      supabase.from("subjects").select("id, code").in("id", subjectIds),
-    ])
-    const sectionName = new Map((sections || []).map((s: { id: string; name: string }) => [s.id, s.name]))
-    const subjectCode = new Map((subjects || []).map((s: { id: string; code: string }) => [s.id, s.code]))
-    setBooked(
-      rows.map((r: { day_of_week: number; start_period: number; end_period: number; section_id: string; subject_id: string }) => ({
-        day_of_week: r.day_of_week,
-        start_period: r.start_period,
-        end_period: r.end_period,
-        label: `${subjectCode.get(r.subject_id) || ""} ${sectionName.get(r.section_id) || ""}`.trim(),
-      })),
-    )
+  const markOf = (key: string): Mark => marks[key] ?? "ok"
+  const paint = (keys: string[]) => {
+    const mark = NEXT[markOf(keys[0])]
+    setMarks((m) => ({ ...m, ...Object.fromEntries(keys.map((k) => [k, mark])) }))
   }
 
-  const cellState = (day: number, period: number): { kind: "booked" | "available" | "unavailable" | "open"; label?: string } => {
-    const b = booked.find((x) => x.day_of_week === day && x.start_period <= period && period <= x.end_period)
-    if (b) return { kind: "booked", label: b.label }
-    if (availabilities.length === 0) return { kind: "open" }
-    const declared = availabilities.some((a) => a.day_of_week === day && a.start_period <= period && period <= a.end_period)
-    return { kind: declared ? "available" : "unavailable" }
-  }
-
-  const fetchAvailabilities = async () => {
-    setLoading(true)
-    const supabase = getSupabaseBrowserClient()
-    const { data, error } = await supabase
-      .from("faculty_availability")
-      .select("*")
-      .eq("faculty_id", faculty.id)
-      .order("day_of_week")
-      .order("start_period")
-
-    if (!error && data) {
-      setAvailabilities(data)
+  const save = async () => {
+    const cells = days.flatMap((_, d) => columns.map((c) => ({ d, p: c.period, mark: markOf(`${d}-${c.period}`) })))
+    const off = cells.some((c) => c.mark === "off")
+    if (off && cells.every((c) => c.mark === "off")) return setError("Leave at least one period available. To stop scheduling this teacher, remove their subjects.")
+    setBusy("save")
+    setError(null)
+    const ranges: { faculty_id: string; day_of_week: number; start_period: number; end_period: number }[] = []
+    if (off) {
+      for (const c of cells) {
+        if (c.mark === "off") continue
+        const last = ranges[ranges.length - 1]
+        if (last && last.day_of_week === c.d && last.end_period === c.p - 1) last.end_period = c.p
+        else ranges.push({ faculty_id: faculty.id, day_of_week: c.d, start_period: c.p, end_period: c.p })
+      }
     }
-    setLoading(false)
-  }
-
-  const handleAdd = async () => {
-    const startPer = Number.parseInt(formData.start_period)
-    const endPer = Number.parseInt(formData.end_period)
-
-    if (endPer < startPer) {
-      setPeriodError("End period must be greater than or equal to start period")
-      return
-    }
-    setPeriodError("")
-
-    const supabase = getSupabaseBrowserClient()
-    const { error } = await supabase.from("faculty_availability").insert({
-      faculty_id: faculty.id,
-      day_of_week: Number.parseInt(formData.day_of_week) as DayOfWeek,
-      start_period: Number.parseInt(formData.start_period) as Period,
-      end_period: Number.parseInt(formData.end_period) as Period,
-    })
-
-    if (error) {
-      setErrorMsg("Error adding availability: " + error.message)
-      return
-    }
-
-    setErrorMsg(null)
-    fetchAvailabilities()
-  }
-
-  const handleDelete = async (id: string) => {
-    const supabase = getSupabaseBrowserClient()
-    const { error } = await supabase.from("faculty_availability").delete().eq("id", id)
-
-    if (error) {
-      setErrorMsg("Error deleting availability: " + error.message)
-      return
-    }
-
-    setErrorMsg(null)
-    setAvailabilities(availabilities.filter((a) => a.id !== id))
+    const db = getSupabaseBrowserClient()
+    // New rows first: if something fails half way, no available time is lost
+    const added = ranges.length > 0 ? await db.from("faculty_availability").insert(ranges) : { error: null }
+    const removed = added.error || oldRows.length === 0 ? added : await db.from("faculty_availability").delete().in("id", oldRows)
+    const wishes = removed.error
+      ? removed
+      : await db.from("faculty").update({ max_per_day: limit || null, avoid_slots: cells.filter((c) => c.mark === "avoid").map((c) => `${c.d}-${c.p}`) }).eq("id", faculty.id)
+    setBusy(null)
+    if (wishes.error) return setError(`Not everything was saved: ${wishes.error.message}`)
+    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={(openState) => { if (!openState) setErrorMsg(null); onOpenChange(openState) }}>
-      <DialogContent className="sm:max-w-[760px]">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>
-            Availability - {faculty.name} ({faculty.code})
-          </DialogTitle>
-          <DialogDescription>Declared availability and the periods already booked by departments</DialogDescription>
+          <DialogTitle>When can {faculty.name} teach?</DialogTitle>
+          <DialogDescription>Click a period to change it: available, rather not, not available. Click a day or a period number to change the whole row or column.</DialogDescription>
         </DialogHeader>
-
-        <div className="space-y-4 max-h-[70vh] overflow-y-auto">
-          <div className="border rounded-lg p-4">
-            <h4 className="font-semibold mb-1">Weekly occupancy</h4>
-            <p className="text-xs text-muted-foreground mb-3">
-              Red periods are booked by published department timetables and are skipped automatically when other departments generate.
-            </p>
+        {busy === "load" ? (
+          <p className="flex items-center gap-2 py-10 text-slate-300"><Loader2 className="size-4 animate-spin" />Loading…</p>
+        ) : (
+          <div className="space-y-4">
             <div className="overflow-x-auto">
-              <table className="w-full text-[10px] border-collapse">
+              <table className="w-full min-w-[36rem] table-fixed border-separate border-spacing-1 text-xs">
                 <thead>
                   <tr>
-                    <th className="p-1 text-left">Day</th>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((p) => (
-                      <th key={p} className="p-1">P{p}</th>
+                    <th className="w-14" />
+                    {columns.map((c) => (
+                      <th key={c.period} scope="col">
+                        <button type="button" onClick={() => paint(days.map((_, d) => `${d}-${c.period}`))} className="w-full rounded py-1 text-slate-200 hover:bg-slate-700">P{c.period}<span className="block font-normal text-slate-400">{c.start}</span></button>
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {DAYS.map((day, dayIndex) => (
+                  {days.map((day, d) => (
                     <tr key={day}>
-                      <td className="p-1 font-medium">{day.slice(0, 3)}</td>
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((p) => {
-                        const cell = cellState(dayIndex, p)
-                        const style =
-                          cell.kind === "booked"
-                            ? "bg-red-500/30 text-red-200"
-                            : cell.kind === "available"
-                              ? "bg-emerald-500/20"
-                              : cell.kind === "unavailable"
-                                ? "bg-slate-700/60"
-                                : "bg-emerald-500/10"
+                      <th scope="row"><button type="button" onClick={() => paint(columns.map((c) => `${d}-${c.period}`))} className="w-full rounded py-2 text-left text-slate-200 hover:bg-slate-700">{day.slice(0, 3)}</button></th>
+                      {columns.map((c) => {
+                        const key = `${d}-${c.period}`
+                        const look = LOOK[markOf(key)]
+                        const taught = booked.get(key)
                         return (
-                          <td key={p} className={`p-1 border border-slate-700 text-center truncate max-w-16 ${style}`} title={cell.label}>
-                            {cell.kind === "booked" ? cell.label : ""}
+                          <td key={key}>
+                            <button type="button" onClick={() => paint([key])} aria-label={`${day} period ${c.period}: ${look.label}${taught ? `, teaching ${taught}` : ""}`} title={taught ? `Teaching ${taught} in a published timetable` : look.label} className={`h-11 w-full truncate rounded px-1 ${look.style} ${taught ? "ring-1 ring-sky-400" : ""}`}>
+                              {taught ? <span className="text-sky-200">{taught}</span> : look.text}
+                            </button>
                           </td>
                         )
                       })}
@@ -187,118 +162,25 @@ export function AvailabilityDialog({ faculty, open, onOpenChange }: Availability
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap gap-3 mt-2 text-[10px] text-muted-foreground">
-              <span><span className="inline-block w-2 h-2 bg-red-500/60 mr-1" />Booked ({booked.reduce((n, b) => n + b.end_period - b.start_period + 1, 0)} periods)</span>
-              <span><span className="inline-block w-2 h-2 bg-emerald-500/40 mr-1" />Free</span>
-              <span><span className="inline-block w-2 h-2 bg-slate-600 mr-1" />Outside declared availability</span>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+              {(Object.keys(LOOK) as Mark[]).map((m) => <span key={m} className="flex items-center gap-1.5"><span className={`size-3 rounded ${LOOK[m].style}`} />{LOOK[m].label}</span>)}
+              <span className="flex items-center gap-1.5"><span className="size-3 rounded ring-1 ring-sky-400" />Teaching now</span>
             </div>
+            <label className="flex flex-wrap items-center gap-2 text-sm text-slate-200">
+              Most periods a day
+              <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="h-9 rounded-md border border-slate-600 bg-slate-900 px-2 text-white">
+                <option value={0}>{week.rules.teacherPerDay ? `College rule (${week.rules.teacherPerDay})` : "No limit"}</option>
+                {columns.map((c) => <option key={c.period} value={c.period}>{c.period}</option>)}
+              </select>
+            </label>
+            <p className="text-xs text-slate-400">&quot;Not available&quot; is always respected. &quot;Rather not&quot; is avoided when possible. Published timetables do not change until they are generated or edited again.</p>
           </div>
-
-          <div className="border rounded-lg p-4">
-            <h4 className="font-semibold mb-3">Add Availability Slot</h4>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-2">
-                <Label>Day</Label>
-                <Select
-                  value={formData.day_of_week}
-                  onValueChange={(value) => setFormData({ ...formData, day_of_week: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DAYS.map((day, index) => (
-                      <SelectItem key={index} value={index.toString()}>
-                        {day}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Start Period</Label>
-                <Select
-                  value={formData.start_period}
-                  onValueChange={(value) => {
-                    setFormData({ ...formData, start_period: value })
-                    if (Number.parseInt(formData.end_period) < Number.parseInt(value)) {
-                      setPeriodError("End period must be greater than or equal to start period")
-                    } else {
-                      setPeriodError("")
-                    }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((p) => (
-                      <SelectItem key={p} value={p.toString()}>
-                        Period {p}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>End Period</Label>
-                <Select
-                  value={formData.end_period}
-                  onValueChange={(value) => {
-                    setFormData({ ...formData, end_period: value })
-                    if (Number.parseInt(value) < Number.parseInt(formData.start_period)) {
-                      setPeriodError("End period must be greater than or equal to start period")
-                    } else {
-                      setPeriodError("")
-                    }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((p) => (
-                      <SelectItem key={p} value={p.toString()}>
-                        Period {p}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <Button onClick={handleAdd} className="mt-3 w-full" size="sm">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Slot
-            </Button>
-            {periodError && <p className="text-xs text-red-400 mt-1">{periodError}</p>}
-            {errorMsg && <p className="text-sm text-red-400 mt-2">{errorMsg}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-semibold">Current Availability</h4>
-            {loading ? (
-              <p className="text-sm text-muted-foreground">Loading...</p>
-            ) : availabilities.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No availability slots set</p>
-            ) : (
-              <div className="space-y-2">
-                {availabilities.map((avail) => (
-                  <div key={avail.id} className="flex items-center justify-between p-2 border rounded">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline">{DAYS[avail.day_of_week]}</Badge>
-                      <span className="text-sm">
-                        Period {avail.start_period} - {avail.end_period}
-                      </span>
-                    </div>
-                    <Button variant="ghost" size="sm" onClick={() => handleDelete(avail.id)}>
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        )}
+        {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={save} disabled={!!busy}>{busy === "save" && <Loader2 className="animate-spin" />}Save</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

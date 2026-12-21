@@ -6,7 +6,7 @@
 // local search refines just that neighbourhood. Nothing else in the timetable moves.
 
 import { ILPTimetableGenerator, silently } from "./base-generator.ts"
-import { buildSchedulingContext, FeasibilityGrid, HARD_RULES } from "./constraints.ts"
+import { buildSchedulingContext, ContextOptions, FeasibilityGrid } from "./constraints.ts"
 import { computeObjectives, hammingDistance, summarizeTimetable, TimetableSummary, weightedQuality } from "./metrics.ts"
 import {
   ClassroomOption,
@@ -23,6 +23,8 @@ import {
   slotPeriods,
   TimetableSlot,
 } from "./scheduling-types.ts"
+import { completeSchedule } from "./flex-generator.ts"
+import { crossesBreak, dayCount, DEFAULT_WEEK, isDefaultWeek, periodCount, Week } from "./week.ts"
 
 export type Disruption =
   | { type: "faculty"; facultyId: string; days: number[] }
@@ -56,19 +58,18 @@ export interface RescheduleResult {
 
 export const LOCK_RATIO_TARGET = 0.9
 
-function disruptionOccupancy(d: Disruption): Occupancy {
+function disruptionOccupancy(d: Disruption, week: Week): Occupancy {
   const occ = emptyOccupancy()
-  const days = d.days.length > 0 ? d.days : [0, 1, 2, 3, 4, 5]
+  const days = d.days.length > 0 ? d.days : Array.from({ length: dayCount(week) }, (_, i) => i)
   const keys = new Set<string>()
-  for (const day of days) for (let p = 1; p <= 8; p++) keys.add(slotKey(day, p))
+  for (const day of days) for (let p = 1; p <= periodCount(week); p++) keys.add(slotKey(day, p))
   if (d.type === "faculty") occ.facultyBusy.set(d.facultyId, keys)
   else occ.roomBusy.set(d.roomId, keys)
   return occ
 }
 
 function isAffected(slot: TimetableSlot, d: Disruption): boolean {
-  const days = d.days.length > 0 ? d.days : [0, 1, 2, 3, 4, 5]
-  if (!days.includes(slot.day)) return false
+  if (d.days.length > 0 && !d.days.includes(slot.day)) return false
   return d.type === "faculty" ? slot.facultyId === d.facultyId : slot.classroomId === d.roomId
 }
 
@@ -79,13 +80,15 @@ export async function runIncrementalReschedule(params: {
   availability: FacultyAvailabilitySlot[]
   occupancy: Occupancy
   disruption: Disruption
+  options?: ContextOptions
   rngSeed?: number
   localSearchIterations?: number
 }): Promise<RescheduleResult> {
   const started = Date.now()
   const rng = createRng(params.rngSeed ?? 99)
-  const occupancy = mergeOccupancy(params.occupancy, disruptionOccupancy(params.disruption))
-  const ctx = buildSchedulingContext(params.courses, params.rooms, params.availability, occupancy)
+  const week = params.options?.week ?? DEFAULT_WEEK
+  const occupancy = mergeOccupancy(params.occupancy, disruptionOccupancy(params.disruption, week))
+  const ctx = buildSchedulingContext(params.courses, params.rooms, params.availability, occupancy, params.options)
 
   const affected = params.currentSlots.filter((s) => isAffected(s, params.disruption))
   const locked = params.currentSlots.filter((s) => !isAffected(s, params.disruption))
@@ -103,8 +106,10 @@ export async function runIncrementalReschedule(params: {
   }
 
   // Incremental ILP step: locked slots are fixed, the generator only fills the gaps
-  const generator = new ILPTimetableGenerator(params.courses, params.rooms, params.availability, { occupancy })
-  const { kept, placed, lockedRejected } = await silently(() => generator.rescheduleAround(locked, remainder, params.rngSeed ?? 99))
+  const standard = isDefaultWeek(week) && ctx.fixed.length === 0 && ctx.teacherPerDay.size === 0
+  const { kept, placed, lockedRejected } = standard
+    ? await silently(() => new ILPTimetableGenerator(params.courses, params.rooms, params.availability, { occupancy }).rescheduleAround(locked, remainder, params.rngSeed ?? 99))
+    : { kept: locked, placed: completeSchedule(ctx, locked, { seed: params.rngSeed ?? 99, budgetMs: 1000 }).slots.slice(locked.length), lockedRejected: 0 }
   let slots = kept.concat(placed)
   const movableFrom = kept.length
 
@@ -120,10 +125,10 @@ export async function runIncrementalReschedule(params: {
       const index = movable[Math.floor(rng() * movable.length)]
       const slot = slots[index]
       const length = slotPeriods(slot)
-      const day = (rng() < 0.6 ? slot.day : Math.floor(rng() * 6)) as DayOfWeek
-      const start = 1 + Math.floor(rng() * (8 - length + 1))
+      const day = (rng() < 0.6 ? slot.day : Math.floor(rng() * dayCount(week))) as DayOfWeek
+      const start = 1 + Math.floor(rng() * (periodCount(week) - length + 1))
       const end = start + length - 1
-      if (start <= HARD_RULES.LUNCH_AFTER_PERIOD && end > HARD_RULES.LUNCH_AFTER_PERIOD) continue
+      if (crossesBreak(week, start, end)) continue
 
       grid.remove(slot)
       const candidate = { ...slot, day, startPeriod: start as Period, endPeriod: end as Period }
@@ -148,7 +153,7 @@ export async function runIncrementalReschedule(params: {
   }
 
   const summary = summarizeTimetable(slots, ctx)
-  const originalCtx = buildSchedulingContext(params.courses, params.rooms, params.availability, params.occupancy)
+  const originalCtx = buildSchedulingContext(params.courses, params.rooms, params.availability, params.occupancy, params.options)
   const qualityBefore = weightedQuality(computeObjectives(params.currentSlots, originalCtx))
   const lockRatio = params.currentSlots.length > 0 ? kept.length / params.currentSlots.length : 1
   const periodsToReplace =

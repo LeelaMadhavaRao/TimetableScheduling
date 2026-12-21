@@ -2,6 +2,8 @@
 
 How every page of the Timetable Scheduling System works, how to generate a timetable **before enhancement** (baseline ILP + GA) and **after enhancement** (research-paper ILP-GA), and how the whole system fits together.
 
+> This guide describes the original pages with the standard week. For the pages added later (Timings, Calendar, Groups, Exams, Assistant, Edit, Cover, Checks) see [14](./14-editing-cover-and-sharing.md) and [15](./15-timings-groups-calendar-exams-assistant.md).
+>
 > For algorithm internals see [10 – College Hierarchy & Enhanced ILP-GA](./10-college-hierarchy-and-enhanced-ilp-ga.md). For the data model see [08 – Database Schema](./08-database-schema.md).
 
 ---

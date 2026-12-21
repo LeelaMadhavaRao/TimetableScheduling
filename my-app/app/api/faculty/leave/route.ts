@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     if (!isIsoDate(from) || !isIsoDate(to) || to < from) return fail("Choose a first and last day", 400)
     if (from < today()) return fail("Leave cannot start in the past", 400)
     const whole = startPeriod === null && endPeriod === null
-    if (!whole && !([startPeriod, endPeriod].every((p) => Number.isInteger(p) && p >= 1 && p <= 8) && startPeriod <= endPeriod)) return fail("Choose valid periods", 400)
+    if (!whole && !([startPeriod, endPeriod].every((p) => Number.isInteger(p) && p >= 1 && p <= 12) && startPeriod <= endPeriod)) return fail("Choose valid periods", 400)
     const { data: faculty } = await me.db.from("faculty").select("college_id").eq("id", me.id).maybeSingle()
     if (!faculty?.college_id) return fail("Your account is not linked to a college", 409)
     const { error } = await me.db.from("faculty_leaves").insert({

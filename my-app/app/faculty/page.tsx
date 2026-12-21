@@ -26,25 +26,15 @@ import {
 } from "lucide-react";
 import ClickSpark from "@/components/ClickSpark";
 import { FacultyLeave } from "@/components/faculty-leave";
-import { saveFile, safeName, toCalendar } from "@/lib/timetable-export";
+import { mergeCombined, saveFile, safeName, toCalendar, type PrintableSlot } from "@/lib/timetable-export";
+import { useWeek } from "@/components/use-week";
+import { useDays } from "@/components/use-days";
+import { closedDates, closedOn } from "@/lib/college-days";
+import { endOf, startOf, weekDays, weekPeriods } from "@/lib/week-view";
+import { FacultyExams } from "@/components/faculty-exams";
 
-// Days and periods configuration
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
-
-interface TimetableSlot {
-  id: string;
-  day_of_week: number; // 0=Monday, 5=Saturday
-  start_period: number;
-  end_period: number;
-  section_id: string;
+interface TimetableSlot extends PrintableSlot {
   subject_id: string;
-  faculty_id: string;
-  classroom_id: string;
-  created_by: string | null;
-  sections?: { name: string };
-  subjects?: { name: string; code: string; subject_type?: string };
-  classrooms?: { name: string; building?: string };
 }
 
 interface FacultyInfo {
@@ -80,6 +70,10 @@ export default function FacultyDashboardPage() {
   const { user, logout, isLoading: authLoading } = useAuth();
   const { isLoading: requireAuthLoading, authorized } = useRequireAuth(['faculty']);
 
+  const week = useWeek();
+  const holidays = useDays();
+  const DAYS = weekDays(week);
+  const columns = weekPeriods(week);
   const [timetableSlots, setTimetableSlots] = useState<TimetableSlot[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDay, setSelectedDay] = useState<string>('all');
@@ -117,22 +111,25 @@ export default function FacultyDashboardPage() {
         .order('start_period');
 
       // No error occurred - check if we have data
-      if (error || !slots || slots.length === 0) {
+      const rows: TimetableSlot[] = (slots || []).map((s: TimetableSlot) => ({ ...s, faculty: null }));
+      if (error || rows.length === 0) {
         console.log('No timetable found for faculty:', facultyUser.name);
         console.log('This is normal if no timetable has been generated yet.');
         setTimetableSlots([]);
         setHasTimetable(false);
       } else {
-        setTimetableSlots(slots);
+        // A combined class has one row per section but is taught once
+        const own = mergeCombined(rows);
+        setTimetableSlots(own);
         setHasTimetable(true);
 
         // Calculate stats
-        const labs = slots.filter((s: TimetableSlot) => s.subjects?.subject_type === 'lab');
-        const subjects = new Set(slots.map((s: TimetableSlot) => s.subject_id));
-        const sections = new Set(slots.map((s: TimetableSlot) => s.section_id));
+        const labs = own.filter((s: TimetableSlot) => s.subjects?.subject_type === 'lab');
+        const subjects = new Set(rows.map((s) => s.subject_id));
+        const sections = new Set(rows.map((s) => s.section_id));
 
         setStats({
-          totalClasses: slots.length - labs.length,
+          totalClasses: own.length - labs.length,
           totalLabs: labs.length,
           uniqueSubjects: subjects.size,
           uniqueSections: sections.size
@@ -154,14 +151,8 @@ export default function FacultyDashboardPage() {
   }, [authorized, facultyUser, loadTimetable]);
 
   const addToCalendar = () => {
-    const slots = timetableSlots.map(s => ({
-      id: s.id, section_id: s.section_id, faculty_id: s.faculty_id, classroom_id: s.classroom_id,
-      day_of_week: s.day_of_week, start_period: s.start_period, end_period: s.end_period,
-      sections: s.sections ?? null, classrooms: s.classrooms ?? null, faculty: null,
-      subjects: s.subjects ? { ...s.subjects, subject_type: s.subjects.subject_type ?? 'theory' } : null,
-    }));
     const name = facultyUser?.name ?? 'My timetable';
-    const file = toCalendar(slots, 'faculty', `${name} timetable`, new Date().toLocaleDateString('en-CA'));
+    const file = toCalendar(timetableSlots, 'faculty', `${name} timetable`, new Date().toLocaleDateString('en-CA'), { week, closed: closedDates(holidays) });
     saveFile(new Blob([file], { type: 'text/calendar' }), `${safeName(name)}.ics`);
   };
 
@@ -176,14 +167,14 @@ export default function FacultyDashboardPage() {
 
     DAYS.forEach(day => {
       grid[day] = {};
-      PERIODS.forEach(period => {
+      columns.forEach(({ period }) => {
         grid[day][period] = null;
       });
     });
 
     // Fill in the slots
     timetableSlots.forEach(slot => {
-      const dayName = DAYS[slot.day_of_week]; // Convert day_of_week (0-5) to day name
+      const dayName = DAYS[slot.day_of_week];
       if (grid[dayName] && slot.start_period) {
         grid[dayName][slot.start_period] = slot;
       }
@@ -348,12 +339,14 @@ export default function FacultyDashboardPage() {
                       <th className="border border-slate-700 bg-slate-800 px-4 py-3 text-left text-sm font-medium text-slate-300">
                         Day
                       </th>
-                      {PERIODS.map(period => (
+                      {columns.map(c => (
                         <th
-                          key={period}
-                          className="border border-slate-700 bg-slate-800 px-4 py-3 text-center text-sm font-medium text-slate-300"
+                          key={c.period}
+                          title={c.breakBefore ? `${c.breakBefore} before this period` : undefined}
+                          className={`border border-slate-700 bg-slate-800 px-2 py-3 text-center text-sm font-medium text-slate-300 ${c.breakBefore ? 'border-l-4 border-l-slate-500' : ''}`}
                         >
-                          Period {period}
+                          P{c.period}
+                          <span className="block whitespace-nowrap text-xs font-normal text-slate-400">{c.start}–{c.end}</span>
                         </th>
                       ))}
                     </tr>
@@ -368,7 +361,7 @@ export default function FacultyDashboardPage() {
                           <td className="border border-slate-700 bg-slate-800/50 px-4 py-3 font-medium text-white">
                             {day}
                           </td>
-                          {PERIODS.map(period => {
+                          {columns.map(({ period }) => {
                             if (skipPeriods.has(period)) {
                               return null;
                             }
@@ -407,7 +400,7 @@ export default function FacultyDashboardPage() {
                               >
                                 <div className={`rounded-lg border p-2 ${colorClass}`}>
                                   <p className="font-semibold text-sm truncate">
-                                    {slot.subjects?.name || 'Unknown'}
+                                    {slot.subjects?.name || 'Unknown'}{slot.batch ? ` (${slot.batch})` : ''}
                                   </p>
                                   <p className="text-xs opacity-80 truncate">
                                     {slot.sections?.name} • {slot.classrooms?.name}
@@ -445,14 +438,15 @@ export default function FacultyDashboardPage() {
             </CardHeader>
             <CardContent>
               {(() => {
-                const todayDayOfWeek = new Date().getDay() - 1; // getDay() returns 0 for Sunday, we want 0=Monday
+                const todayDayOfWeek = (new Date().getDay() + 6) % 7; // 0 = Monday
+                const closed = closedOn(holidays, new Date().toLocaleDateString('en-CA'));
                 const todaySlots = timetableSlots.filter(s => s.day_of_week === todayDayOfWeek);
 
-                if (todayDayOfWeek < 0 || todayDayOfWeek > 5 || todaySlots.length === 0) {
+                if (closed || todaySlots.length === 0) {
                   return (
                     <div className="text-center py-8 text-slate-400">
                       <GraduationCap className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                      <p>No classes scheduled for today</p>
+                      <p>{closed ? `${closed.kind === 'holiday' ? 'Holiday' : 'Exams'}: ${closed.name}. No classes today.` : 'No classes scheduled for today'}</p>
                     </div>
                   );
                 }
@@ -469,7 +463,7 @@ export default function FacultyDashboardPage() {
                         >
                           <div className="flex items-center justify-between">
                             <div>
-                              <p className="font-semibold">{slot.subjects?.name}</p>
+                              <p className="font-semibold">{slot.subjects?.name}{slot.batch ? ` (${slot.batch})` : ''}</p>
                               <p className="text-sm opacity-80">
                                 {slot.sections?.name} • Room: {slot.classrooms?.name}
                               </p>
@@ -478,6 +472,7 @@ export default function FacultyDashboardPage() {
                               <p className="font-medium">
                                 Period {slot.start_period}{slot.end_period > slot.start_period ? ` - ${slot.end_period}` : ''}
                               </p>
+                              <p className="text-sm opacity-80">{startOf(week, slot.start_period)}–{endOf(week, slot.end_period)}</p>
                               {isLab && (
                                 <span className="inline-block px-2 py-0.5 text-xs rounded-full bg-white/10">
                                   LAB
@@ -494,6 +489,7 @@ export default function FacultyDashboardPage() {
             </CardContent>
           </Card>
         )}
+        <FacultyExams />
         <FacultyLeave />
       </main>
     </div>

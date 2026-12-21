@@ -74,7 +74,7 @@ test("blocked cells say why", () => {
   assert.deepEqual(board.target(s, 0, 3).notes, ["A already has M twice that day"])
   assert.deepEqual(board.target(s, 1, 1).notes, ["T1 is teaching X (MECH-3A)"])
   assert.deepEqual(board.target(s, 3, 1).notes, ["T1 is not available at this time"])
-  assert.deepEqual(board.target(s, 5, 6).notes, ["Saturday afternoon is for first-year classes only"])
+  assert.deepEqual(board.target(s, 5, 6).notes, ["Only year 1 has classes after P4 on Saturday"])
   assert.deepEqual(board.target({ ...slot(lab, 0, 1), id: "t2" }, 1, 3).notes, ["Would run through the lunch break"])
   assert.equal(board.target(s, 2, 1).kind, "free")
 })

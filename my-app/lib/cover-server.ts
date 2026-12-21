@@ -1,6 +1,8 @@
 import { addDays, dayIndex, rankCovers, weekStart, type CoverClass, type CoverSuggestion } from "@/lib/cover"
 import { getServiceClient, type CurrentDepartmentAdmin } from "@/lib/server"
-import { selectAll } from "@/supabase/functions/_shared/supabase-context"
+import { closedOn, type CollegeDay } from "@/lib/college-days"
+import { loadDays } from "@/lib/college-server"
+import { selectAll, teacherWishes } from "@/supabase/functions/_shared/supabase-context"
 
 // One department's day: who is away, which classes need someone, and who could take them.
 // Called after the session has been checked; uses the full-access client (see getServiceClient).
@@ -30,7 +32,7 @@ export interface Leave {
 }
 
 export interface CoverNeed {
-  /** "sectionId@startPeriod" */
+  /** "sectionId@startPeriod@absent teacher": two batches of one class can each need someone */
   key: string
   sectionId: string
   sectionName: string
@@ -54,6 +56,8 @@ export interface CoverDay {
   away: Leave[]
   pending: Leave[]
   needs: CoverNeed[]
+  /** Holiday or exams: there are no classes, so nothing to cover */
+  closed: { kind: CollegeDay["kind"]; name: string } | null
 }
 
 const SUGGESTIONS = 8
@@ -61,14 +65,15 @@ const SUGGESTIONS = 8
 export async function loadCoverDay(db: Service, admin: CurrentDepartmentAdmin, date: string): Promise<CoverDay> {
   const day = dayIndex(date)
   const monday = weekStart(date)
-  const [faculty, approved, pending, committed, covers, sections, rooms] = await Promise.all([
-    selectAll(() => db.from("faculty").select("id, name, code, department_id, is_active").eq("college_id", admin.collegeId).order("id")),
+  const [faculty, approved, pending, committed, covers, sections, rooms, days] = await Promise.all([
+    selectAll(() => db.from("faculty").select("*").eq("college_id", admin.collegeId).order("id")),
     selectAll(() => db.from("faculty_leaves").select("*").eq("college_id", admin.collegeId).eq("status", "approved").lte("from_date", date).gte("to_date", date).order("id")),
     selectAll(() => db.from("faculty_leaves").select("*").eq("college_id", admin.collegeId).eq("status", "pending").gte("to_date", date).order("id")),
     selectAll(() => db.from("committed_timetable").select("*").eq("college_id", admin.collegeId).eq("day_of_week", day).order("id")),
     selectAll(() => db.from("cover_assignments").select("*").eq("college_id", admin.collegeId).gte("cover_date", monday).lte("cover_date", addDays(monday, 6)).order("id")),
     selectAll(() => db.from("sections").select("id, name").eq("department_id", admin.departmentId).order("id")),
     selectAll(() => db.from("classrooms").select("id, name").eq("college_id", admin.collegeId).order("id")),
+    loadDays(db, admin.collegeId),
   ])
   for (const r of [faculty, approved, pending, committed, covers, sections, rooms]) if (r.error) throw r.error
 
@@ -83,7 +88,7 @@ export async function loadCoverDay(db: Service, admin: CurrentDepartmentAdmin, d
   const taken = new Set<string>()
   const absent = new Set<string>()
   for (const l of approved.data as LeaveRow[]) {
-    for (let p = l.start_period ?? 1; p <= (l.end_period ?? 8); p++) {
+    for (let p = l.start_period ?? 1; p <= (l.end_period ?? 12); p++) {
       absent.add(`${l.faculty_id}|${p}`)
       taken.add(`${l.faculty_id}|${p}`)
     }
@@ -95,12 +100,22 @@ export async function loadCoverDay(db: Service, admin: CurrentDepartmentAdmin, d
   }
 
   const published: CoverClass[] = committed.data.map((c) => ({
-    sectionId: c.section_id, subjectId: c.subject_id, facultyId: c.faculty_id, classroomId: c.classroom_id, day: c.day_of_week, startPeriod: c.start_period, endPeriod: c.end_period,
+    sectionId: c.section_id, subjectId: c.subject_id, facultyId: c.faculty_id, classroomId: c.classroom_id, day: c.day_of_week, startPeriod: c.start_period, endPeriod: c.end_period, linkId: c.link_id, batch: c.batch,
   }))
-  const own = published
+  const closed = closedOn(days, date) ?? null
+  // Every section of a combined class sits in the same room: one need, one teacher
+  const together = new Map<string, string[]>()
+  const unit = (c: CoverClass) => (c.linkId ? `${c.linkId}|${c.facultyId}|${c.startPeriod}` : `${c.sectionId}|${c.startPeriod}|${c.facultyId}`)
+  const own = (closed ? [] : published)
     .filter((c) => sectionName.has(c.sectionId))
     .filter((c) => Array.from({ length: c.endPeriod - c.startPeriod + 1 }, (_, i) => c.startPeriod + i).some((p) => absent.has(`${c.facultyId}|${p}`)))
     .sort((a, b) => a.startPeriod - b.startPeriod || sectionName.get(a.sectionId)!.localeCompare(sectionName.get(b.sectionId)!))
+    .filter((c) => {
+      const list = together.get(unit(c))
+      if (list) list.push(c.sectionId)
+      else together.set(unit(c), [c.sectionId])
+      return !list
+    })
 
   const subjectIds = [...new Set(own.map((c) => c.subjectId))]
   const [subjects, mapping, availability] =
@@ -130,14 +145,16 @@ export async function loadCoverDay(db: Service, admin: CurrentDepartmentAdmin, d
   const today = covers.data.filter((c) => c.cover_date === date)
 
   const needs = own.map((c): CoverNeed => {
-    const cover = today.find((x) => x.section_id === c.sectionId && x.start_period === c.startPeriod)
+    const sectionIds = together.get(unit(c))!
+    const cover = today.find((x) => sectionIds.includes(x.section_id) && x.start_period === c.startPeriod && x.absent_faculty_id === c.facultyId)
     return {
-      key: `${c.sectionId}@${c.startPeriod}`, sectionId: c.sectionId, sectionName: sectionName.get(c.sectionId)!,
+      key: `${c.sectionId}@${c.startPeriod}@${c.facultyId}`, sectionId: c.sectionId,
+      sectionName: `${sectionIds.map((id) => sectionName.get(id)).join(" + ")}${c.batch ? ` (${c.batch})` : ""}`,
       subjectId: c.subjectId, subjectName: subject.get(c.subjectId)?.name ?? "", subjectCode: subject.get(c.subjectId)?.code ?? "",
       classroomId: c.classroomId, roomName: roomName.get(c.classroomId) ?? "", startPeriod: c.startPeriod, endPeriod: c.endPeriod,
       absentId: c.facultyId, absentName: teacher.get(c.facultyId)?.name ?? "",
       cover: cover ? { id: cover.id, facultyId: cover.cover_faculty_id, name: teacher.get(cover.cover_faculty_id)?.name ?? "", notified: !!cover.notified_at } : null,
-      suggestions: cover ? [] : rankCovers({ cls: c, departmentId: admin.departmentId, teachers, published, subjectTeachers, availability: available, taken, coversThisWeek }).slice(0, SUGGESTIONS),
+      suggestions: cover ? [] : rankCovers({ cls: c, departmentId: admin.departmentId, teachers, published, subjectTeachers, availability: available, taken, coversThisWeek, maxPerDay: teacherWishes(faculty.data).teacherPerDay }).slice(0, SUGGESTIONS),
     }
   })
 
@@ -150,6 +167,7 @@ export async function loadCoverDay(db: Service, admin: CurrentDepartmentAdmin, d
     away: (approved.data as LeaveRow[]).filter((l) => mine(l.faculty_id) || involved.has(l.faculty_id)).map(asLeave),
     pending: (pending.data as LeaveRow[]).filter((l) => mine(l.faculty_id)).map(asLeave).sort((a, b) => a.from.localeCompare(b.from)),
     needs,
+    closed: closed && { kind: closed.kind, name: closed.name },
   }
 }
 

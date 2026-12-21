@@ -1,12 +1,13 @@
 import { getServiceClient, getSupabaseServerClient, requireCollegeAdminId } from "@/lib/server"
 import { StatsCard } from "@/components/stats-card"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, Building, Network, CalendarCheck, FileSpreadsheet, UserCog } from "lucide-react"
+import { Users, Building, Network, CalendarCheck, CalendarDays, Clock, FileSpreadsheet, UserCog } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import ClickSpark from "@/components/ClickSpark"
 
 const WORKFLOW = [
+  { title: "Set Timings", text: "Check your working days, periods, breaks and rules, and add this year's holidays. Skip this if the standard week suits you." },
   { title: "Add Faculty", text: "Import them from Excel or add them one by one, with their home department, phone (used for faculty login) and availability." },
   { title: "Configure Classrooms", text: "Import or add the shared theory rooms and labs. All departments schedule into the same rooms." },
   { title: "Create Departments", text: "Create each department and one administrator account for it." },
@@ -59,6 +60,8 @@ export default async function CollegeDashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {[
+              { href: "/college/timings", label: "Timings & Rules", icon: Clock, color: "#0ea5e9" },
+              { href: "/college/calendar", label: "Holidays & Events", icon: CalendarDays, color: "#f43f5e" },
               { href: "/college/import", label: "Import Teachers & Rooms from Excel", icon: FileSpreadsheet, color: "#14b8a6" },
               { href: "/college/departments", label: "Departments & Admin Accounts", icon: UserCog, color: "#22c55e" },
               { href: "/college/faculty", label: "Manage Faculty & Availability", icon: Users, color: "#3b82f6" },

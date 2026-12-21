@@ -3,7 +3,8 @@ import { assignCover, loadCoverDay } from "@/lib/cover-server"
 import { isIsoDate } from "@/lib/cover"
 import { sendMail } from "@/lib/mailer"
 import { getCurrentDepartmentAdmin, getServiceClient, needsMigration, type CurrentDepartmentAdmin } from "@/lib/server"
-import { PERIOD_TIMINGS } from "@/lib/timetable"
+import { startOf } from "@/lib/week-view"
+import { loadWeek } from "@/supabase/functions/_shared/supabase-context"
 
 // Daily cover desk of a department. GET ?date= returns the day; POST changes it and returns
 // the new day, so the page always shows what is stored.
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
       const to = body.to ?? date
       const periods = [startPeriod, endPeriod]
       if (!isIsoDate(to) || to < date) return fail("The last day must be on or after the first", 400)
-      if (!periods.every((p) => p === null) && !(periods.every((p) => Number.isInteger(p) && p >= 1 && p <= 8) && startPeriod <= endPeriod)) return fail("Choose valid periods", 400)
+      if (!periods.every((p) => p === null) && !(periods.every((p) => Number.isInteger(p) && p >= 1 && p <= 12) && startPeriod <= endPeriod)) return fail("Choose valid periods", 400)
       if (typeof facultyId !== "string" || !(await mayManage(db, admin, facultyId))) return fail("Choose a teacher of your department or one who teaches your classes", 400)
       const { error } = await db.from("faculty_leaves").insert({
         college_id: admin.collegeId, faculty_id: facultyId, from_date: date, to_date: to, start_period: startPeriod, end_period: endPeriod,
@@ -120,6 +121,7 @@ export async function POST(request: NextRequest) {
       const { data: people, error } = await db.from("faculty").select("id, name, email").in("id", ids)
       if (error) throw error
       const shown = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+      const week = await loadWeek(db, admin.collegeId)
       const told: string[] = []
       const problems: string[] = []
       for (const person of people || []) {
@@ -128,7 +130,7 @@ export async function POST(request: NextRequest) {
           problems.push(`${person.name} has no email address`)
           continue
         }
-        const lines = mine.map((n) => `P${n.startPeriod}${n.endPeriod > n.startPeriod ? `-${n.endPeriod}` : ""} (${PERIOD_TIMINGS[n.startPeriod - 1].start}): ${n.subjectName}, ${n.sectionName}, room ${n.roomName}, for ${n.absentName}`)
+        const lines = mine.map((n) => `P${n.startPeriod}${n.endPeriod > n.startPeriod ? `-${n.endPeriod}` : ""} (${startOf(week, n.startPeriod)}): ${n.subjectName}, ${n.sectionName}, room ${n.roomName}, for ${n.absentName}`)
         const result = await sendMail({
           to: person.email,
           subject: `Cover on ${shown}: ${mine.length} class${mine.length === 1 ? "" : "es"}`,

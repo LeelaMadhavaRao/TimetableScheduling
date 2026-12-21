@@ -5,7 +5,9 @@ import { Check, ChevronLeft, ChevronRight, Copy, Loader2, Mail, UserCheck, UserX
 import { Button } from "@/components/ui/button"
 import { addDays } from "@/lib/cover"
 import type { CoverDay, CoverNeed, Leave } from "@/lib/cover-server"
-import { DAYS, PERIOD_TIMINGS } from "@/lib/timetable"
+import { useWeek } from "@/components/use-week"
+import { endOf, periodText as periods, startOf } from "@/lib/week-view"
+import { morningEnd, WEEK_DAYS } from "@/supabase/functions/_shared/week"
 
 interface Teacher {
   id: string
@@ -15,10 +17,10 @@ interface Teacher {
 const FIELD = "h-9 w-full rounded-md border border-slate-600 bg-slate-900 px-2 text-sm text-white"
 const longDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
 const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })
-const periods = (a: number, b: number) => (a === b ? `P${a}` : `P${a}–${b}`)
 const span = (l: Leave) => `${l.from === l.to ? shortDate(l.from) : `${shortDate(l.from)} to ${shortDate(l.to)}`}${l.startPeriod ? `, ${periods(l.startPeriod, l.endPeriod!)}` : ""}`
 
 export function CoverDesk({ teachers, today }: { teachers: Teacher[]; today: string }) {
+  const week = useWeek()
   const [date, setDate] = useState(today)
   const [day, setDay] = useState<CoverDay | null>(null)
   const [busy, setBusy] = useState<string | null>("load")
@@ -74,7 +76,7 @@ export function CoverDesk({ teachers, today }: { teachers: Teacher[]; today: str
 
   const addAbsence = async (e: React.FormEvent) => {
     e.preventDefault()
-    const part = { day: [null, null], morning: [1, 4], afternoon: [5, 8] }[form.part]!
+    const part = { day: [null, null], morning: [1, morningEnd(week)], afternoon: [morningEnd(week) + 1, week.periods.length] }[form.part]!
     const ok = await act("absent", { action: "absent", facultyId: form.facultyId, to: form.to || date, startPeriod: part[0], endPeriod: part[1], reason: form.reason })
     if (ok) setForm({ facultyId: "", to: "", part: "day", reason: "" })
   }
@@ -106,6 +108,12 @@ export function CoverDesk({ teachers, today }: { teachers: Teacher[]; today: str
       {error && <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
       {message && <p aria-live="polite" className="rounded-md border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">{message}</p>}
       {busy === "load" && !day && <p className="flex items-center gap-2 text-slate-300"><Loader2 className="size-4 animate-spin" />Loading the day…</p>}
+
+      {day?.closed && (
+        <p className="rounded-md border border-sky-500/40 bg-sky-500/10 p-3 text-sm text-sky-100">
+          {day.closed.kind === "holiday" ? "Holiday" : "Exams"}: {day.closed.name}. There are no classes on this day, so nobody needs cover.
+        </p>
+      )}
 
       {day && (
         <div className={`grid gap-5 lg:grid-cols-[20rem_minmax(0,1fr)] ${busy === "load" ? "opacity-50" : ""}`}>
@@ -184,13 +192,13 @@ export function CoverDesk({ teachers, today }: { teachers: Teacher[]; today: str
             </div>
             {needs.length === 0 ? (
               <p className="py-8 text-center text-slate-400">
-                {day.day === 6 ? "There are no classes on Sunday." : day.away.length > 0 ? "The teachers who are away have no published classes of your department on this day." : "Mark a teacher as away to see the classes that need someone."}
+                {day.closed ? "No classes on this day." : Math.max(week.days[day.day], week.lateDays[day.day]) === 0 ? `There are no classes on ${WEEK_DAYS[day.day]}.` : day.away.length > 0 ? "The teachers who are away have no published classes of your department on this day." : "Mark a teacher as away to see the classes that need someone."}
               </p>
             ) : (
               <ul className="space-y-3">{needs.map((n) => <Need key={n.key} need={n} busy={busy} act={act} />)}</ul>
             )}
             <p className="mt-4 text-xs text-slate-400">
-              Only teachers who are free, available and would stay within 6 periods that day are suggested. Order: teaches the subject, teaches the class, same department; then fewest covers this week and lightest day. The weekly timetable does not change. {day.day < 6 ? `Classes shown are those published for ${DAYS[day.day]}s.` : ""}
+              Only teachers who are free, available and would stay within 6 periods that day are suggested. Order: teaches the subject, teaches the class, same department; then fewest covers this week and lightest day. The weekly timetable does not change. Classes shown are those published for {WEEK_DAYS[day.day]}s.
             </p>
           </section>
         </div>
@@ -200,6 +208,7 @@ export function CoverDesk({ teachers, today }: { teachers: Teacher[]; today: str
 }
 
 function Need({ need, busy, act }: { need: CoverNeed; busy: string | null; act: (key: string, body: object) => Promise<boolean> }) {
+  const week = useWeek()
   const [picked, setPicked] = useState("")
   const choice = need.suggestions.find((s) => s.facultyId === picked) ?? need.suggestions[0]
   return (
@@ -207,7 +216,7 @@ function Need({ need, busy, act }: { need: CoverNeed; busy: string | null; act: 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-48">
           <p className="font-medium text-white">{periods(need.startPeriod, need.endPeriod)} · {need.sectionName} · {need.subjectName}</p>
-          <p className="text-xs text-slate-400">{PERIOD_TIMINGS[need.startPeriod - 1].start}–{PERIOD_TIMINGS[need.endPeriod - 1].end} · {need.roomName} · for {need.absentName}</p>
+          <p className="text-xs text-slate-400">{startOf(week, need.startPeriod)}–{endOf(week, need.endPeriod)} · {need.roomName} · for {need.absentName}</p>
         </div>
         {need.cover ? (
           <div className="flex items-center gap-3">

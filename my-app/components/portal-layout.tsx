@@ -16,6 +16,8 @@ export interface PortalNavItem {
   label: string
   icon: LucideIcon
   highlight?: boolean
+  /** Only in the phone menu; on a wide screen the logo leads there */
+  menuOnly?: boolean
 }
 
 interface PortalLayoutProps {
@@ -98,7 +100,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
               <div className="hidden sm:block min-w-0">
                 <span className="block whitespace-nowrap">Timetable System</span>
                 {subtitle && (
-                  <span title={subtitle} className="block max-w-56 lg:max-w-72 truncate text-xs font-normal text-slate-400">
+                  <span title={subtitle} className="block max-w-56 xl:max-w-48 2xl:max-w-72 truncate text-xs font-normal text-slate-400">
                     {subtitle}
                   </span>
                 )}
@@ -106,8 +108,8 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-0.5">
-              {navItems.map((item) => {
+            <nav className="hidden xl:flex items-center gap-0.5 [&_a>button]:px-2 2xl:[&_a>button]:px-2.5">
+              {navItems.filter((item) => !item.menuOnly).map((item) => {
                 const Icon = item.icon
                 const active = isActive(item.href)
                 return (
@@ -123,7 +125,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
                           : "text-slate-300 hover:text-white hover:bg-blue-500/10 transition-all duration-200"
                       }
                     >
-                      <Icon className="w-4 h-4 hidden xl:inline" />
+                      <Icon className="w-4 h-4 hidden 2xl:inline" />
                       {item.label}
                     </Button>
                   </Link>
@@ -153,7 +155,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
               variant="ghost"
               size="sm"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-              className="lg:hidden text-white hover:text-blue-400 hover:bg-blue-500/10"
+              className="xl:hidden text-white hover:text-blue-400 hover:bg-blue-500/10"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -163,7 +165,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-blue-500/20 bg-slate-900/95 backdrop-blur-xl animate-in slide-in-from-top-4 duration-300">
+          <div className="xl:hidden border-t border-blue-500/20 bg-slate-900/95 backdrop-blur-xl animate-in slide-in-from-top-4 duration-300">
             <div className="container mx-auto px-4 py-4 space-y-2">
               <div className="pb-2 mb-2 border-b border-blue-500/20">
                 <p className="text-sm font-medium text-white">{displayName}</p>
@@ -210,7 +212,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
 
       {/* Breadcrumbs */}
       {pathname !== homeHref && (
-        <div className="border-b border-blue-500/20 bg-slate-900/50 backdrop-blur">
+        <div className="print:hidden border-b border-blue-500/20 bg-slate-900/50 backdrop-blur">
           <div className="container mx-auto px-4 py-3">
             <nav className="flex items-center gap-2 text-sm text-slate-400">
               {getBreadcrumbs().map((crumb, index) => (
@@ -240,7 +242,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-blue-500/20 bg-slate-900/50 backdrop-blur mt-auto">
+      <footer className="print:hidden border-t border-blue-500/20 bg-slate-900/50 backdrop-blur mt-auto">
         <div className="container mx-auto px-4 py-6 text-center text-sm text-slate-400">
           <p>Timetable Scheduling System - ILP & GA Optimization</p>
         </div>

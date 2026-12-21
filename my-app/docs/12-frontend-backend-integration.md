@@ -40,6 +40,7 @@ flowchart LR
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | anon key for `supabase-js` and edge-function calls |
 | `SUPABASE_SERVICE_ROLE_KEY` | **no**, server only | used by API routes; never import it in client code |
 | `ILP_SOLVER_URL` | no | solver base URL, used by `/api/health` to wake it |
+| `GROQ_API_KEY` | **no**, server only | written questions to the assistant; without it only its buttons work |
 | `APP_URL` | no | public URL put in emails |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM_NAME` | no | SMTP for registration emails |
 
@@ -382,6 +383,12 @@ Publishing runs `publish_timetable_job(p_job_id)` inside a per-college lock, so 
 | `/api/registration-request/approve` | `POST` | system admin | `{ requestId }` | approve: creates the college account and emails the credentials |
 | `/api/registration-request/reject` | `POST` | system admin | `{ requestId, rejectionReason }` | reject the request |
 | `/api/health` | `GET` | anyone | | `{ db, solver }` status; also wakes the solver |
+| `/api/college/settings` | `PUT` | college admin | `{ week }` | timings and rules |
+| `/api/college/days` | `POST`, `DELETE` | college admin | a holiday, exam period or event | college calendar |
+| `/api/department/groups` | `GET`, `POST`, `DELETE` | department admin | `{ action: "save", group }` | lab batches and combined classes |
+| `/api/department/exams` | `GET`, `POST`, `DELETE` | department admin | `{ action: "plan" \| "move" \| "publish", … }` | exam timetables |
+| `/api/faculty/exams` | `GET` | teacher | | own exam duties |
+| `/api/assistant` | `GET`, `POST` | department admin | question or quick button | streams one JSON object per line |
 
 ---
 

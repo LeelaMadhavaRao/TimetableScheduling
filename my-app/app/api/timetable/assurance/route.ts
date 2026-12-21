@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getCurrentDepartmentAdmin, getServiceClient } from "@/lib/server"
 import { fairnessReport } from "@/lib/fairness"
+import { diagnose, finishedProblem, hitsLinked, type DisruptionInput } from "@/lib/assurance-server"
 import { callSolver } from "@/lib/solver"
 import { buildSchedulingContext, evaluateHardConstraints } from "@/supabase/functions/_shared/constraints"
 import { computeObjectives, summarizeTimetable, weightedQuality } from "@/supabase/functions/_shared/metrics"
 import { mergeOccupancy, type Occupancy, slotKey, type TimetableSlot } from "@/supabase/functions/_shared/scheduling-types"
-import { fromSlotRows, loadDepartmentProblem, sectionKeyOf, selectAll, toSlotRows } from "@/supabase/functions/_shared/supabase-context"
+import { fromSlotRows, loadWeek, sectionKeyOf, selectAll, toSlotRows } from "@/supabase/functions/_shared/supabase-context"
+import { openDays, periodCount, type Week } from "@/supabase/functions/_shared/week"
 
 // Checks around a timetable that the CP-SAT service answers with a proof:
 //   diagnose   - can these sections be scheduled, and if not, why and what is the cheapest fix
@@ -16,35 +18,25 @@ import { fromSlotRows, loadDepartmentProblem, sectionKeyOf, selectAll, toSlotRow
 
 export const maxDuration = 120
 
-interface DisruptionInput {
-  type: "faculty" | "room"
-  id: string
-  days: number[]
-}
-
-const ALL_DAYS = [0, 1, 2, 3, 4, 5]
 const fail = (message: string, status: number) => NextResponse.json({ success: false, message }, { status })
-
-const asCells = (m: Map<string, Set<string>>) =>
-  Object.fromEntries([...m].map(([id, keys]) => [id, [...keys].map((k) => k.split("-").map(Number))]))
 
 function parseDisruptions(value: unknown): DisruptionInput[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > 20) return null
   const out: DisruptionInput[] = []
   for (const d of value) {
     if ((d?.type !== "faculty" && d?.type !== "room") || typeof d.id !== "string" || !Array.isArray(d.days)) return null
-    if (!d.days.every((x: unknown) => ALL_DAYS.includes(x as number))) return null
+    if (!d.days.every((x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 6)) return null
     out.push({ type: d.type, id: d.id, days: d.days })
   }
   return out
 }
 
-function disruptionOccupancy(ds: DisruptionInput[]): Occupancy {
+function disruptionOccupancy(ds: DisruptionInput[], week: Week): Occupancy {
   const occupancy: Occupancy = { facultyBusy: new Map(), roomBusy: new Map() }
   for (const d of ds) {
     const map = d.type === "faculty" ? occupancy.facultyBusy : occupancy.roomBusy
     const keys = map.get(d.id) ?? new Set<string>()
-    for (const day of d.days.length > 0 ? d.days : ALL_DAYS) for (let p = 1; p <= 8; p++) keys.add(slotKey(day, p))
+    for (const day of d.days.length > 0 ? d.days : openDays(week)) for (let p = 1; p <= periodCount(week); p++) keys.add(slotKey(day, p))
     map.set(d.id, keys)
   }
   return occupancy
@@ -62,18 +54,8 @@ export async function POST(request: NextRequest) {
       const { data: sections } = await supabase.from("sections").select("id").eq("department_id", admin.departmentId).in("id", requested)
       const ids = (sections || []).map((s) => s.id as string)
       if (ids.length === 0) return fail("Select at least one section of your department", 400)
-      const problem = await loadDepartmentProblem(supabase, admin.collegeId, ids)
-      if (problem.courses.length === 0) return fail("The selected sections have no subjects assigned", 400)
-      if (problem.rooms.length === 0) return fail("Your college has no classrooms configured", 400)
-      return NextResponse.json(
-        await callSolver("/diagnose", {
-          courses: problem.courses,
-          rooms: problem.rooms,
-          availability: problem.availability,
-          busyFaculty: asCells(problem.occupancy.facultyBusy),
-          busyRooms: asCells(problem.occupancy.roomBusy),
-        }),
-      )
+      const report = await diagnose(supabase, admin.collegeId, ids)
+      return "message" in report ? fail(report.message, 400) : NextResponse.json(report)
     }
 
     // Everything else works on a finished timetable of this department
@@ -99,19 +81,10 @@ export async function POST(request: NextRequest) {
       const own = new Set<string>(job.section_ids || [])
       const members = new Set(current.map((s) => s.facultyId))
       const elsewhere = fromSlotRows(committed.filter((r) => !own.has(r.section_id) && members.has(r.faculty_id)))
-      return NextResponse.json({ success: true, ...fairnessReport([...current, ...elsewhere]) })
+      return NextResponse.json({ success: true, ...fairnessReport([...current, ...elsewhere], periodCount(await loadWeek(supabase, admin.collegeId))) })
     }
 
-    const problem = await loadDepartmentProblem(supabase, admin.collegeId, job.section_ids || [])
-    const payload = {
-      courses: problem.courses,
-      rooms: problem.rooms,
-      availability: problem.availability,
-      busyFaculty: asCells(problem.occupancy.facultyBusy),
-      busyRooms: asCells(problem.occupancy.roomBusy),
-      currentSlots: current,
-      allowSubstitutes: body.allowSubstitutes === true,
-    }
+    const { problem, linked, ordinary, payload } = await finishedProblem(supabase, admin.collegeId, job.section_ids || [], current, body.allowSubstitutes === true)
 
     if (body.action === "resilience") {
       return NextResponse.json(await callSolver("/resilience", { ...payload, kind: body.kind === "room" ? "room" : "faculty" }))
@@ -120,6 +93,8 @@ export async function POST(request: NextRequest) {
     if (body.action !== "repair" && body.action !== "save") return fail("Unknown action", 400)
     const disruptions = parseDisruptions(body.disruptions)
     if (!disruptions) return fail("Choose at least one unavailable teacher or room", 400)
+    const hit = hitsLinked(linked, disruptions)
+    if (hit) return fail(hit, 409)
     const result = await callSolver("/repair", { ...payload, disruptions })
     if (!result.success) return fail(result.message || `Repair failed its check: ${result.verificationProblems?.[0] ?? "unknown reason"}`, 422)
     const { slots, ...report } = result as { slots: TimetableSlot[] } & Record<string, unknown>
@@ -129,10 +104,11 @@ export async function POST(request: NextRequest) {
       problem.courses,
       problem.rooms,
       problem.availability,
-      mergeOccupancy(problem.occupancy, disruptionOccupancy(disruptions)),
+      mergeOccupancy(problem.occupancy, disruptionOccupancy(disruptions, problem.week)),
+      { ...problem.options, fixed: linked },
     )
     const hard = evaluateHardConstraints(slots, ctx)
-    const qualityBefore = weightedQuality(computeObjectives(current, ctx))
+    const qualityBefore = weightedQuality(computeObjectives(ordinary, ctx))
     if (hard.criticalViolations > 0) return fail("The repair double-books a teacher, room or section and was rejected", 422)
     const summary = summarizeTimetable(slots, ctx)
     if (body.action === "repair") {
@@ -164,7 +140,7 @@ export async function POST(request: NextRequest) {
       .single()
     if (draftError) return fail(draftError.message, 500)
 
-    const { error: insertError } = await supabase.from("timetable_optimized").insert(toSlotRows(draft.id, slots, admin.id, summary.quality))
+    const { error: insertError } = await supabase.from("timetable_optimized").insert(toSlotRows(draft.id, [...slots, ...linked], admin.id, summary.quality))
     const { error: updateError } = insertError
       ? { error: insertError }
       : await supabase

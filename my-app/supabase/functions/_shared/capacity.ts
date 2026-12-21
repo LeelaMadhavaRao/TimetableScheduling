@@ -11,7 +11,8 @@
 // early departments keep taking the scarce periods and left the last department ~30
 // periods short on the 100-section benchmark, so the flat reserve is used.)
 
-import { ClassroomOption, DAYS_PER_WEEK, Occupancy, PERIODS_PER_DAY, RoomCaps, slotKey } from "./scheduling-types.ts"
+import { ClassroomOption, Occupancy, RoomCaps, slotKey } from "./scheduling-types.ts"
+import { dayCount, DEFAULT_WEEK, morningEnd, periodCount, Week } from "./week.ts"
 
 /** Demand of sections that still need a timetable (not in this run, not published) */
 export interface RemainingDemand {
@@ -19,23 +20,21 @@ export interface RemainingDemand {
   labBlocks: number
 }
 
-/** Theory periods usable by every year (Saturday afternoon is first-year only) */
-const THEORY_SLOTS_PER_WEEK = 5 * PERIODS_PER_DAY + 4
-/** Lab blocks per room per week: a morning and an afternoon block on weekdays, Saturday morning */
-const LAB_BLOCKS_PER_WEEK = 5 * 2 + 1
-
-export function computeRoomCaps(rooms: ClassroomOption[], occupancy: Occupancy, remaining: RemainingDemand): RoomCaps {
-  const theoryReserve = remaining.theoryPeriods / THEORY_SLOTS_PER_WEEK
-  const labReserve = remaining.labBlocks / LAB_BLOCKS_PER_WEEK
+export function computeRoomCaps(rooms: ClassroomOption[], occupancy: Occupancy, remaining: RemainingDemand, week: Week = DEFAULT_WEEK): RoomCaps {
+  // Only time that every year can use counts: 44 theory periods and 11 lab blocks by default
+  const theoryReserve = remaining.theoryPeriods / Math.max(1, week.days.reduce((a, b) => a + b, 0))
+  const half = morningEnd(week)
+  const labReserve = remaining.labBlocks / Math.max(1, week.days.reduce((n, last) => n + (last > 0 ? 1 : 0) + (last > half ? 1 : 0), 0))
   const caps: RoomCaps = { theory: new Map(), lab: new Map() }
 
-  for (let day = 0; day < DAYS_PER_WEEK; day++) {
-    for (let p = 1; p <= PERIODS_PER_DAY; p++) {
+  for (let day = 0; day < dayCount(week); day++) {
+    for (let p = 1; p <= periodCount(week); p++) {
       const key = slotKey(day, p)
-      const saturdayAfternoon = day === 5 && p > 4
+      // Time only some years can use (Saturday afternoon by default) is not worth reserving
+      const exception = p > week.days[day]
       for (const type of ["theory", "lab"] as const) {
         const free = rooms.filter((r) => r.roomType === type && !occupancy.roomBusy.get(r.id)?.has(key)).length
-        const reserve = saturdayAfternoon ? 0 : Math.floor(type === "theory" ? theoryReserve : labReserve)
+        const reserve = exception ? 0 : Math.floor(type === "theory" ? theoryReserve : labReserve)
         caps[type].set(key, Math.max(0, free - reserve))
       }
     }

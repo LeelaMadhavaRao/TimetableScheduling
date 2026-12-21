@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import { getSupabaseBrowserClient } from "@/lib/client"
 import { TimetableViewer } from "@/components/timetable-viewer"
+import { useDays } from "@/components/use-days"
 import { SharePanel } from "@/components/share-panel"
 import { Card, CardDescription, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -22,6 +23,8 @@ interface TimetableSlotWithDetails {
   day_of_week: number
   start_period: number
   end_period: number
+  link_id?: string | null
+  batch?: string | null
   sections: { name: string; year_level: number }
   subjects: { name: string; code: string; subject_type: string }
   faculty: { name: string; code: string }
@@ -44,6 +47,7 @@ export default function TimetablePage() {
 
 function TimetablePageContent() {
   const { user, role, isLoading: authLoading } = useAuth()
+  const days = useDays()
   const searchParams = useSearchParams()
   const jobParam = searchParams.get("job")
   const [isLoading, setIsLoading] = useState(true)
@@ -313,7 +317,7 @@ function TimetablePageContent() {
             </CardContent>
           </Card>
         ) : (
-          <TimetableViewer slots={timetableSlots} />
+          <TimetableViewer slots={timetableSlots} days={days} />
         )}
       </div>
     </div>

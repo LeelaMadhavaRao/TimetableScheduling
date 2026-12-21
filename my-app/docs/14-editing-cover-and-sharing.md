@@ -57,4 +57,6 @@ On **View**: print one page per class, download Excel, PDF or a calendar file, o
 
 Until step 1 is done, importing, creating, editing and exporting work. Cover, leave, share links and restoring old versions do not.
 
+Timings, groups, holidays, exams and the assistant need one more script: see [document 15](./15-timings-groups-calendar-exams-assistant.md).
+
 Tests: `npm test` in `my-app`, and `python -m unittest test_assurance` in `ilp-solver`.

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { closedDates } from "@/lib/college-days"
 import { loadShared } from "@/lib/share-server"
 import { owners, safeName, slotsOf, toCalendar, type By } from "@/lib/timetable-export"
 
@@ -11,9 +12,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!shared || !["section", "faculty", "classroom"].includes(by)) return new NextResponse("This calendar link is not active", { status: 404 })
     const owner = owners(shared.slots, by).find((o) => o.id === request.nextUrl.searchParams.get("id"))
     if (!owner) return new NextResponse("There is no published timetable here", { status: 404 })
+    const own = slotsOf(shared.slots, by, owner.id)
+    const name = owner.name
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })
-    return new NextResponse(toCalendar(slotsOf(shared.slots, by, owner.id), by, `${owner.name} timetable`, today), {
-      headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `inline; filename="${safeName(owner.name)}.ics"`, "Cache-Control": "public, max-age=900" },
+    return new NextResponse(toCalendar(own, by, `${name} timetable`, today, { week: shared.week, closed: closedDates(shared.days) }), {
+      headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `inline; filename="${safeName(name)}.ics"`, "Cache-Control": "public, max-age=900" },
     })
   } catch (error) {
     console.error("Calendar feed error:", error)

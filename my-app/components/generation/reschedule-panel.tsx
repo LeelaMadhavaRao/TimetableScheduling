@@ -8,7 +8,8 @@ import { Loader2, RefreshCcw, Zap } from "lucide-react"
 import { getSupabaseBrowserClient } from "@/lib/client"
 import { getStoredSessionToken } from "@/lib/auth"
 import { invokeEdgeFunction } from "@/lib/edge"
-import { DAYS } from "@/lib/timetable"
+import { useWeek } from "@/components/use-week"
+import { weekDays } from "@/lib/week-view"
 import type { TimetableJob } from "@/lib/database"
 
 interface ReschedulePanelProps {
@@ -25,6 +26,7 @@ interface Option {
 // Enhancement 3: when a faculty member goes on leave or a room is closed, only the affected
 // periods are re-placed; the rest of the published timetable stays exactly where it is.
 export function ReschedulePanel({ publishedJobs, sectionNames, onDone }: ReschedulePanelProps) {
+  const DAYS = weekDays(useWeek())
   const [jobId, setJobId] = useState<string>(publishedJobs[0]?.id || "")
   const [type, setType] = useState<"faculty" | "room">("faculty")
   const [targetId, setTargetId] = useState("")

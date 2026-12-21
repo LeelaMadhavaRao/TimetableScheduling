@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServiceClient } from "@/lib/server"
 import { getRequestSession } from "@/lib/api-session"
+import type { PackedSlot } from "@/supabase/functions/_shared/supabase-context"
 
-type PackedSlot = [string, string, string, string, number, number, number]
 
 interface ParetoEntry {
   objectives: Record<string, number>
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     const choice = front[Number(index)]
     if (!choice) return NextResponse.json({ success: false, message: "Unknown Pareto solution" }, { status: 400 })
 
-    const rows = choice.slots.map(([section_id, subject_id, faculty_id, classroom_id, day_of_week, start_period, end_period]) => ({
+    const rows = choice.slots.map(([section_id, subject_id, faculty_id, classroom_id, day_of_week, start_period, end_period, link_id, batch]) => ({
       job_id: job.id,
       section_id,
       subject_id,
@@ -59,6 +59,7 @@ export async function POST(request: NextRequest) {
       end_period,
       fitness_score: Number(choice.quality.toFixed(4)),
       created_by: session.userId,
+      ...(link_id ? { link_id, batch: batch ?? null } : {}),
     }))
 
     // Insert the chosen timetable first and only then remove the old rows, so a failure never

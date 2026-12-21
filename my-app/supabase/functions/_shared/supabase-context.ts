@@ -13,6 +13,9 @@ import {
 } from "./scheduling-types.ts"
 import { corsHeaders } from "./cors.ts"
 import { computeRoomCaps } from "./capacity.ts"
+import type { ContextOptions } from "./constraints.ts"
+import { Activity, ClassGroup, expandGroup, GroupOption, sectionsTiedTo } from "./linked.ts"
+import { Week, weekOrDefault } from "./week.ts"
 
 // deno-lint-ignore no-explicit-any
 type Supabase = any
@@ -71,6 +74,42 @@ export async function selectAll(build: () => any): Promise<{ data: any[]; error:
   }
 }
 
+/** True when a query failed only because scripts/027 has not been run yet */
+export const notMigrated = (error: { code?: string; message: string } | null | undefined): boolean =>
+  !!error && (["42P01", "42703", "PGRST205", "PGRST204"].includes(error.code || "") || /schema cache|does not exist/i.test(error.message))
+
+/** The college's own timings and rules, or the original ones */
+export async function loadWeek(supabase: Supabase, collegeId: string): Promise<Week> {
+  const { data, error } = await supabase.from("college_settings").select("week").eq("college_id", collegeId).maybeSingle()
+  if (error && !notMigrated(error)) throw new Error(`Database error (college_settings): ${error.message}`)
+  return weekOrDefault(data?.week)
+}
+
+// deno-lint-ignore no-explicit-any
+export const toGroup = (row: any): ClassGroup => ({
+  id: row.id, kind: row.kind, name: row.name, sectionIds: row.section_ids || [], sessions: row.sessions, length: row.length, batches: row.batches,
+  options: (row.options || []) as GroupOption[],
+})
+
+/** Lab batches and combined classes of a department */
+export async function loadGroups(supabase: Supabase, departmentId: string): Promise<ClassGroup[]> {
+  const { data, error } = await selectAll(() => supabase.from("class_groups").select("*").eq("department_id", departmentId).order("id"))
+  if (error && !notMigrated(error)) throw new Error(`Database error (class_groups): ${error.message}`)
+  return error ? [] : data.map(toGroup)
+}
+
+/** Daily limits and "rather not" times of teachers, as the scheduling context wants them */
+// deno-lint-ignore no-explicit-any
+export function teacherWishes(faculty: any[]): { teacherPerDay: Map<string, number>; avoid: Map<string, Set<string>> } {
+  const teacherPerDay = new Map<string, number>()
+  const avoid = new Map<string, Set<string>>()
+  for (const f of faculty) {
+    if (f.max_per_day) teacherPerDay.set(f.id, f.max_per_day)
+    if (Array.isArray(f.avoid_slots) && f.avoid_slots.length > 0) avoid.set(f.id, new Set(f.avoid_slots.filter((k: unknown) => typeof k === "string")))
+  }
+  return { teacherPerDay, avoid }
+}
+
 export interface DepartmentProblem {
   courses: CourseAssignment[]
   rooms: ClassroomOption[]
@@ -79,6 +118,13 @@ export interface DepartmentProblem {
   committedSlotCount: number
   /** Demand of the college's other unscheduled sections (drives the room reservation) */
   remaining: { theoryPeriods: number; labBlocks: number }
+  week: Week
+  /** Sessions of the linked classes of these sections */
+  activities: Activity[]
+  groups: ClassGroup[]
+  options: ContextOptions & { week: Week }
+  /** Sections that must be chosen too because they share a linked class */
+  alsoNeeded: string[]
 }
 
 /**
@@ -87,7 +133,8 @@ export interface DepartmentProblem {
  * sections themselves (those are being regenerated).
  */
 export async function loadDepartmentProblem(supabase: Supabase, collegeId: string, sectionIds: string[]): Promise<DepartmentProblem> {
-  const [sectionSubjects, classrooms, committed, collegeCurriculum] = await Promise.all([
+  const week = await loadWeek(supabase, collegeId)
+  const [sectionSubjects, classrooms, committed, collegeCurriculum, sectionRows] = await Promise.all([
     selectAll(() => supabase.from("section_subjects").select("*, sections(*), subjects(*), faculty(*)").in("section_id", sectionIds).order("id")),
     selectAll(() => supabase.from("classrooms").select("*").eq("college_id", collegeId).order("id")),
     selectAll(() =>
@@ -102,17 +149,27 @@ export async function loadDepartmentProblem(supabase: Supabase, collegeId: strin
     selectAll(() =>
       supabase
         .from("section_subjects")
-        .select("id, section_id, subjects(subject_type, periods_per_week), sections!inner(college_id)")
+        .select("id, section_id, subject_id, subjects(subject_type, periods_per_week), sections!inner(college_id)")
         .eq("sections.college_id", collegeId)
         .order("id"),
     ),
+    selectAll(() => supabase.from("sections").select("id, name, year_level, student_count, department_id").eq("college_id", collegeId).order("id")),
   ])
   if (sectionSubjects.error) throw new Error(`Database error (section_subjects): ${sectionSubjects.error.message}`)
   if (classrooms.error) throw new Error(`Database error (classrooms): ${classrooms.error.message}`)
   if (committed.error) throw new Error(`Database error (committed_timetable): ${committed.error.message}`)
 
+  // Linked classes of these sections replace the ordinary assignment of the same subject
+  const departments = [...new Set(sectionRows.data.filter((s) => sectionIds.includes(s.id)).map((s) => s.department_id).filter(Boolean))]
+  const allGroups = (await Promise.all(departments.map((d) => loadGroups(supabase, d as string)))).flat()
+  const groups = allGroups.filter((g) => g.sectionIds.some((id) => sectionIds.includes(id)))
+  const alsoNeeded = sectionsTiedTo(allGroups, sectionIds).filter((id) => !sectionIds.includes(id))
+  const sections = new Map(sectionRows.data.map((s) => [s.id as string, { id: s.id, name: s.name, yearLevel: s.year_level, studentCount: s.student_count }]))
+  const activities = groups.flatMap((g) => expandGroup(g, sections, week.rules.seats))
+  const inGroup = new Set(activities.flatMap((a) => a.parts.flatMap((p) => p.sectionIds.map((id) => `${id}|${p.subjectId}`))))
+
   // deno-lint-ignore no-explicit-any
-  const courses: CourseAssignment[] = (sectionSubjects.data || []).map((ss: any) => ({
+  const courses: CourseAssignment[] = (sectionSubjects.data || []).filter((ss: any) => !inGroup.has(`${ss.section_id}|${ss.subject_id}`)).map((ss: any) => ({
     sectionId: ss.section_id,
     sectionName: ss.sections.name,
     subjectId: ss.subject_id,
@@ -124,6 +181,7 @@ export async function loadDepartmentProblem(supabase: Supabase, collegeId: strin
     facultyCode: ss.faculty.code,
     studentCount: ss.sections.student_count,
     yearLevel: ss.sections.year_level,
+    ...(ss.subjects.block_length ? { blockLength: ss.subjects.block_length } : {}),
   }))
 
   // deno-lint-ignore no-explicit-any
@@ -134,7 +192,8 @@ export async function loadDepartmentProblem(supabase: Supabase, collegeId: strin
     roomType: c.room_type,
   }))
 
-  const facultyIds = [...new Set(courses.map((c) => c.facultyId))]
+  const facultyIds = [...new Set([...courses.map((c) => c.facultyId), ...activities.flatMap((a) => a.parts.map((p) => p.facultyId))])]
+  let wishes = teacherWishes([])
   let availability: FacultyAvailabilitySlot[] = []
   if (facultyIds.length > 0) {
     const { data, error } = await selectAll(() => supabase.from("faculty_availability").select("*").in("faculty_id", facultyIds).order("id"))
@@ -146,6 +205,9 @@ export async function loadDepartmentProblem(supabase: Supabase, collegeId: strin
       startPeriod: a.start_period,
       endPeriod: a.end_period,
     }))
+    const own = await selectAll(() => supabase.from("faculty").select("*").in("id", facultyIds).order("id"))
+    if (own.error) throw new Error(`Database error (faculty): ${own.error.message}`)
+    wishes = teacherWishes(own.data)
   }
 
   const selected = new Set(sectionIds)
@@ -161,7 +223,7 @@ export async function loadDepartmentProblem(supabase: Supabase, collegeId: strin
     if (row.subjects.subject_type === "lab") remaining.labBlocks++
     else remaining.theoryPeriods += row.subjects.periods_per_week
   }
-  occupancy.roomCaps = computeRoomCaps(rooms, occupancy, remaining)
+  occupancy.roomCaps = computeRoomCaps(rooms, occupancy, remaining, week)
 
   return {
     courses,
@@ -170,6 +232,11 @@ export async function loadDepartmentProblem(supabase: Supabase, collegeId: strin
     occupancy,
     committedSlotCount: otherRows.length,
     remaining,
+    week,
+    activities,
+    groups,
+    options: { week, ...wishes },
+    alsoNeeded,
   }
 }
 
@@ -184,6 +251,8 @@ export function toSlotRows(jobId: string, slots: TimetableSlot[], createdBy: str
     start_period: slot.startPeriod,
     end_period: slot.endPeriod,
     created_by: createdBy,
+    // Only linked classes carry these, so ordinary timetables also save before scripts/027
+    ...(slot.linkId ? { link_id: slot.linkId, batch: slot.batch ?? null } : {}),
     ...(fitness !== undefined ? { fitness_score: Number(fitness.toFixed(4)) } : {}),
   }))
 }
@@ -198,18 +267,19 @@ export function fromSlotRows(rows: any[]): TimetableSlot[] {
     day: row.day_of_week as DayOfWeek,
     startPeriod: row.start_period as Period,
     endPeriod: row.end_period as Period,
+    ...(row.link_id ? { linkId: row.link_id, batch: row.batch ?? null } : {}),
   }))
 }
 
 /** Compact JSON encoding for seed populations / Pareto fronts stored on the job row */
-export type PackedSlot = [string, string, string, string, number, number, number]
+export type PackedSlot = [string, string, string, string, number, number, number, (string | null)?, (string | null)?]
 
 export function packSlots(slots: TimetableSlot[]): PackedSlot[] {
-  return slots.map((s) => [s.sectionId, s.subjectId, s.facultyId, s.classroomId, s.day, s.startPeriod, s.endPeriod])
+  return slots.map((s) => [s.sectionId, s.subjectId, s.facultyId, s.classroomId, s.day, s.startPeriod, s.endPeriod, ...((s.linkId ? [s.linkId, s.batch ?? null] : []) as [])])
 }
 
 export function unpackSlots(packed: PackedSlot[]): TimetableSlot[] {
-  return packed.map(([sectionId, subjectId, facultyId, classroomId, day, start, end]) => ({
+  return packed.map(([sectionId, subjectId, facultyId, classroomId, day, start, end, linkId, batch]) => ({
     sectionId,
     subjectId,
     facultyId,
@@ -217,6 +287,7 @@ export function unpackSlots(packed: PackedSlot[]): TimetableSlot[] {
     day: day as DayOfWeek,
     startPeriod: start as Period,
     endPeriod: end as Period,
+    ...(linkId ? { linkId, batch: batch ?? null } : {}),
   }))
 }
 

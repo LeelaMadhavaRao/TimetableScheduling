@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { TimetableViewer } from "@/components/timetable-viewer"
+import { SharedWeek } from "@/components/shared-week"
 import { loadShared } from "@/lib/share-server"
 import type { By } from "@/lib/timetable-export"
 
@@ -23,7 +23,7 @@ export default async function SharePage({ params, searchParams }: { params: Prom
               <h1 className="text-2xl font-bold text-white print:text-black">{shared.department} timetable</h1>
               {shared.college && <p className="text-slate-300 print:text-black">{shared.college}</p>}
             </header>
-            <TimetableViewer slots={shared.slots} shareToken={token} initial={id && ["section", "faculty", "classroom"].includes(by || "") ? { by: by as By, id } : undefined} />
+            <SharedWeek exams={shared.exams} today={shared.today} slots={shared.slots} token={token} week={shared.week} days={shared.days} initial={id && ["section", "faculty", "classroom"].includes(by || "") ? { by: by as By, id } : undefined} />
           </>
         ) : (
           <div className="py-24 text-center">

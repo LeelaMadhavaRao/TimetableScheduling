@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { DAYS } from "@/lib/timetable"
+import { useWeek } from "@/components/use-week"
+import { weekDays } from "@/lib/week-view"
 import type { FairnessReport } from "@/lib/fairness"
 
 interface Option {
@@ -180,7 +181,14 @@ function Diagnose({ sections }: { sections: Option[] }) {
       {result && (
         <div className="space-y-4">
           {result.verdict === "feasible" && <p className="text-emerald-300 font-medium">These sections can be scheduled. The solver found a complete clash-free timetable in {seconds(result.solveTimeMs)}.</p>}
-          {result.verdict === "undecided" && <p className="text-amber-300 font-medium">No answer within the time limit. Try fewer sections.</p>}
+          {result.verdict === "undecided" && result.conflict.length === 0 && <p className="text-amber-300 font-medium">No answer within the time limit. Try fewer sections.</p>}
+          {result.verdict === "undecided" && result.conflict.length > 0 && (
+            <div>
+              <p className="text-amber-300 font-medium">Some linked classes found no place.</p>
+              <ul className="space-y-1 text-sm text-slate-200">{result.conflict.map((c, i) => <li key={i}>{c.text}</li>)}</ul>
+              <p className="text-sm text-slate-400">Free one of their teachers or rooms, or change the group under Groups.</p>
+            </div>
+          )}
           {result.verdict === "infeasible" && (
             <>
               <div>
@@ -203,7 +211,7 @@ function Diagnose({ sections }: { sections: Option[] }) {
               )}
             </>
           )}
-          <div>
+          {result.bottlenecks.length > 0 && <div>
             <p className="text-white font-medium">Tightest resources</p>
             <table className="text-sm">
               <thead><tr><th className={th}>Resource</th><th className={th}>Periods needed</th><th className={th}>Periods free</th><th className={th}>Used</th></tr></thead>
@@ -218,7 +226,7 @@ function Diagnose({ sections }: { sections: Option[] }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
         </div>
       )}
     </div>
@@ -226,6 +234,7 @@ function Diagnose({ sections }: { sections: Option[] }) {
 }
 
 function RepairTab({ timetables, faculty, rooms }: Omit<Props, "sections">) {
+  const DAYS = weekDays(useWeek())
   const [jobId, setJobId] = useState(timetables[0]?.id || "")
   const [items, setItems] = useState<Disruption[]>([{ type: "faculty", id: "", days: [] }])
   const [substitutes, setSubstitutes] = useState(true)
@@ -321,6 +330,7 @@ function RepairTab({ timetables, faculty, rooms }: Omit<Props, "sections">) {
 }
 
 function StressTest({ timetables, faculty, rooms }: Omit<Props, "sections">) {
+  const DAYS = weekDays(useWeek())
   const [jobId, setJobId] = useState(timetables[0]?.id || "")
   const [kind, setKind] = useState("faculty")
   const [substitutes, setSubstitutes] = useState(true)
@@ -387,7 +397,7 @@ function Fairness({ timetables, faculty }: Pick<Props, "timetables" | "faculty">
   return (
     <div className={panel}>
       <p className="text-sm text-slate-300">
-        Burden = idle periods between classes + classes in P7-P8 + days on campus beyond the fewest the load needs (6 periods a day). Classes published by other departments count too.
+        Burden = idle periods between classes + classes in the last two periods of the day + days on campus beyond the fewest the load needs (6 periods a day). Classes published by other departments count too.
       </p>
       <Pick label="Timetable" value={jobId} onChange={(v) => { clear(); setJobId(v) }} options={timetables} />
       <RunButton running={running} disabled={!jobId} onClick={() => run({ action: "fairness", jobId })}>Measure fairness</RunButton>

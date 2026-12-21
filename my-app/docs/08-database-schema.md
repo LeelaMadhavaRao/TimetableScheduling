@@ -370,14 +370,26 @@ Set by [`scripts/026_lock_down_access.sql`](../scripts/026_lock_down_access.sql)
 | `timetable_jobs`, `timetable_base`, `timetable_optimized`, `committed_timetable` | published: own college. Drafts: own department and the college administrator | app server and edge functions only |
 | Accounts, sessions, registrations, leave, cover, share links, notifications | app server only | app server only |
 
+Script [`027`](../scripts/027_timings_groups_calendar_exams.sql) adds these. `college_settings` and `college_days` can be read inside the college; the rest only by the app server.
+
+| Table | Holds |
+|---|---|
+| `college_settings` | one college's timings and rules (`week`) |
+| `college_days` | holidays, exam periods, events |
+| `class_groups` | lab batches and combined classes |
+| `exam_timetables` | each exam's settings and plan |
+| `assistant_usage` | questions per account and day |
+
+Timetable rows that belong together share `link_id` and may carry a `batch`.
+
 `faculty.phone` (the teacher's sign-in secret) and `faculty.email` cannot be read with the browser key. `select("*")` on `faculty` is refused, so name the columns. New tables start closed.
 
 ## Data Types Reference
 
 ```typescript
 // TypeScript types matching database
-type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5;  // Monday to Saturday
-type Period = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;  // Monday to Sunday
+type Period = number;  // 1 to 12, set by the college; 8 in the standard week
 type SubjectType = "theory" | "lab";
 type RoomType = "lab" | "theory";
 type YearLevel = 1 | 2 | 3 | 4;

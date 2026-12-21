@@ -21,6 +21,7 @@ single linear objective. Repairs are solved in two steps (solve_repair):
 """
 
 from collections import defaultdict
+from contextvars import ContextVar
 from typing import Dict, List, Literal, Optional
 import os
 import time
@@ -31,13 +32,7 @@ from pydantic import BaseModel, Field
 
 router = APIRouter()
 
-DAYS = 6
-PERIODS = 8
-LUNCH_AFTER = 4
-SATURDAY = 5
-MAX_THEORY_PER_DAY = 2
-CAPACITY_TOLERANCE = 0.85
-DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 # Same default as app.py: small hosting instances have one or two cores
 WORKERS = max(1, int(os.environ.get("SOLVER_WORKERS", min(2, os.cpu_count() or 1))))
 
@@ -45,6 +40,33 @@ WORKERS = max(1, int(os.environ.get("SOLVER_WORKERS", min(2, os.cpu_count() or 1
 # ---------------------------------------------------------------------------
 # Input / output
 # ---------------------------------------------------------------------------
+
+class Week(BaseModel):
+    """The college week and its rules. The defaults are the original fixed calendar."""
+    # Last period per day, Monday first (0 = closed), and for the year levels with a longer day
+    days: List[int] = [8, 8, 8, 8, 8, 4, 0]
+    lateYears: List[int] = [1]
+    lateDays: List[int] = [8, 8, 8, 8, 8, 8, 0]
+    periods: int = Field(8, ge=1, le=12)
+    # Breaks no class may run through: the period before each
+    breaks: List[int] = [4]
+    subjectPerDay: int = Field(2, ge=1, le=12)
+    teacherPerDay: int = Field(0, ge=0, le=12)
+    teacherInRow: int = Field(0, ge=0, le=12)
+    seats: float = Field(0.85, ge=0.1, le=1)
+
+    @property
+    def day_range(self) -> range:
+        return range(max((d + 1 for d in range(7) if max(self.days[d], self.lateDays[d]) > 0), default=0))
+
+    def last(self, day: int, year: int) -> int:
+        return max(self.days[day], self.lateDays[day]) if year in self.lateYears else self.days[day]
+
+
+# Set at the start of every request. Each request runs in its own context, so colleges with
+# different weeks can be solved at the same time.
+WEEK: ContextVar[Week] = ContextVar("week", default=Week())
+
 
 class ACourse(BaseModel):
     sectionId: str
@@ -57,6 +79,8 @@ class ACourse(BaseModel):
     facultyCode: str
     studentCount: int
     yearLevel: int
+    # Periods of one lab session; None = all weekly periods in one go
+    blockLength: Optional[int] = None
 
 
 class ARoom(BaseModel):
@@ -95,6 +119,9 @@ class Problem(BaseModel):
     # "section|subject" -> periods already taught per day
     busySections: Dict[str, List[List[int]]] = {}
     dayLoad: Dict[str, Dict[int, int]] = {}
+    week: Week = Week()
+    # Teachers whose own daily limit differs from the college's
+    teacherMax: Dict[str, int] = {}
 
 
 class Disruption(BaseModel):
@@ -143,25 +170,29 @@ class DiagnoseRequest(Problem):
 # ---------------------------------------------------------------------------
 
 def spans_lunch(start: int, length: int) -> bool:
-    return start <= LUNCH_AFTER < start + length - 1
+    return any(start <= b < start + length - 1 for b in WEEK.get().breaks)
 
 
 def block_length(c: ACourse) -> int:
     """Labs are one unbroken block; theory is placed period by period"""
-    return c.periodsPerWeek if c.subjectType == "lab" else 1
+    if c.subjectType != "lab":
+        return 1
+    n = c.blockLength
+    return n if n and n < c.periodsPerWeek and c.periodsPerWeek % n == 0 else c.periodsPerWeek
 
 
 def calendar_starts(c: ACourse):
     length = block_length(c)
-    for d in range(DAYS):
-        last = LUNCH_AFTER if d == SATURDAY and c.yearLevel != 1 else PERIODS
+    week = WEEK.get()
+    for d in week.day_range:
+        last = week.last(d, c.yearLevel)
         for s in range(1, last - length + 2):
             if not spans_lunch(s, length):
                 yield d, s
 
 
 def seats_needed(c: ACourse) -> int:
-    return int(c.studentCount * CAPACITY_TOLERANCE)
+    return int(c.studentCount * WEEK.get().seats)
 
 
 def room_fits(c: ACourse, r: ARoom) -> bool:
@@ -192,7 +223,30 @@ def new_solver(limit: float) -> cp_model.CpSolver:
 
 
 def day_limit(p: "Problem", c: ACourse, d: int) -> int:
-    return max(0, MAX_THEORY_PER_DAY - p.dayLoad.get(f"{c.sectionId}|{c.subjectId}", {}).get(d, 0))
+    """Most sessions of a course on one day"""
+    load = p.dayLoad.get(f"{c.sectionId}|{c.subjectId}", {}).get(d, 0)
+    if c.subjectType == "lab":
+        return 0 if load else 1
+    return max(0, WEEK.get().subjectPerDay - load)
+
+
+def limit_teachers(m, p: "Problem", faculty_at, busy_f, enforce=None) -> None:
+    """Teaching periods a day and in a row; `enforce` makes each teacher's limits optional"""
+    week = WEEK.get()
+    for f in sorted({f for f, _, _ in faculty_at}):
+        per_day = p.teacherMax.get(f) or week.teacherPerDay
+        windows = [(1, week.periods, per_day)] if per_day else []
+        if week.teacherInRow:
+            n = week.teacherInRow
+            windows += [(q, q + n, n) for q in range(1, week.periods - n + 1) if not any(q <= b < q + n for b in week.breaks)]
+        for d in week.day_range:
+            for first, last, most in windows:
+                vs = [v for q in range(first, last + 1) for v in faculty_at.get((f, d, q), ())]
+                left = max(0, most - sum((d, q) in busy_f.get(f, ()) for q in range(first, last + 1)))
+                if len(vs) > left:
+                    con = m.Add(sum(vs) <= left)
+                    if enforce:
+                        con.OnlyEnforceIf(enforce(f))
 
 
 def describe_cells(cs) -> str:
@@ -212,7 +266,7 @@ def describe_cells(cs) -> str:
 
 
 def blocks_of(c: ACourse) -> int:
-    return 1 if c.subjectType == "lab" else c.periodsPerWeek
+    return c.periodsPerWeek // block_length(c)
 
 
 def loss_weight(p: Problem, w: CostWeights) -> int:
@@ -337,12 +391,13 @@ class BoundModel:
             m.Add(sum(per_course[i]) + u == blocks_of(c))
             terms.append(loss * block_length(c) * u)
         for (i, d), vs in per_day.items():
-            if p.courses[i].subjectType == "theory" and len(vs) > day_limit(p, p.courses[i], d):
+            if len(vs) > day_limit(p, p.courses[i], d):
                 m.Add(sum(vs) <= day_limit(p, p.courses[i], d))
         for vs in self.section_at.values():
             m.AddAtMostOne(vs)
         for (f, d, _), vs in self.faculty_at.items():
             m.AddAtMostOne(vs + [off("faculty", f, d)])
+        limit_teachers(m, p, self.faculty_at, busy_f)
         for (r, d, _), vs in room_at.items():
             m.AddAtMostOne(vs + [off("room", r, d)])
         for (kind, d, q), items in pool_at.items():
@@ -361,7 +416,7 @@ class BoundModel:
             m.AddHint(v, 1 if original[i].get((d, s), (None, None))[1] == f else 0)
 
     def literals(self, disruptions) -> list:
-        return [self.off[x.type, x.id, d] for x in disruptions for d in (x.days or range(DAYS)) if (x.type, x.id, d) in self.off]
+        return [self.off[x.type, x.id, d] for x in disruptions for d in (x.days or WEEK.get().day_range) if (x.type, x.id, d) in self.off]
 
     def placement(self, solver) -> List[tuple]:
         return [k for k, v in self.t.items() if solver.Value(v)]
@@ -374,7 +429,7 @@ def assign_rooms(p: Problem, original, w: CostWeights, placed: List[tuple], disr
     With drop=True classes that do not fit are left out instead.
     """
     busy_r = busy_sets(p.busyRooms)
-    closed = {(x.id, d) for x in disruptions if x.type == "room" for d in (x.days or range(DAYS))}
+    closed = {(x.id, d) for x in disruptions if x.type == "room" for d in (x.days or WEEK.get().day_range)}
     m = cp_model.CpModel()
     x, at, terms = {}, defaultdict(list), []
     for (i, d, s, f) in placed:
@@ -421,7 +476,7 @@ class RepairModel:
         self.m = m = cp_model.CpModel()
         avail = availability_map(p)
         busy_f, busy_r, busy_s = busy_sets(p.busyFaculty), busy_sets(p.busyRooms), busy_sets(p.busySections)
-        off = {(x.type, x.id, d) for x in disruptions for d in (x.days or range(DAYS))}
+        off = {(x.type, x.id, d) for x in disruptions for d in (x.days or WEEK.get().day_range)}
         teaches = subject_teachers(p)
         self.x: Dict[tuple, cp_model.IntVar] = {}
         at, per_course, per_day = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -454,10 +509,11 @@ class RepairModel:
             u = self.unplaced[i] = m.NewIntVar(0, blocks_of(c), "")
             m.Add(sum(per_course[i]) + u == blocks_of(c))
         for (i, d), vs in per_day.items():
-            if p.courses[i].subjectType == "theory" and len(vs) > day_limit(p, p.courses[i], d):
+            if len(vs) > day_limit(p, p.courses[i], d):
                 m.Add(sum(vs) <= day_limit(p, p.courses[i], d))
         for vs in at.values():
             m.AddAtMostOne(vs)
+        limit_teachers(m, p, {k[1:]: vs for k, vs in at.items() if k[0] == "faculty"}, busy_f)
         self.objective = sum(placement_cost(p, original, w, *k) * v for k, v in self.x.items()) + sum(
             loss_weight(p, w) * block_length(p.courses[i]) * u for i, u in self.unplaced.items())
         m.Minimize(self.objective)
@@ -550,7 +606,7 @@ def verify(p: Problem, slots: List[ASlot], disruptions: List[Disruption]) -> Lis
     avail, busy_f, busy_r, busy_s = availability_map(p), busy_sets(p.busyFaculty), busy_sets(p.busyRooms), busy_sets(p.busySections)
     rooms = {r.id: r for r in p.rooms}
     course = {(c.sectionId, c.subjectId): c for c in p.courses}
-    off = {(x.type, x.id, d) for x in disruptions for d in (x.days or range(DAYS))}
+    off = {(x.type, x.id, d) for x in disruptions for d in (x.days or WEEK.get().day_range)}
     used, per_day, placed = set(), defaultdict(int), defaultdict(int)
     for s in slots:
         c, r = course[s.sectionId, s.subjectId], rooms[s.classroomId]
@@ -563,8 +619,7 @@ def verify(p: Problem, slots: List[ASlot], disruptions: List[Disruption]) -> Lis
             problems.append(f"{name}: room {r.name} does not fit")
         if ("faculty", s.facultyId, s.day) in off or ("room", s.classroomId, s.day) in off:
             problems.append(f"{name}: uses an unavailable teacher or room")
-        if c.subjectType == "theory":
-            per_day[s.sectionId, s.subjectId, s.day] += length
+        per_day[s.sectionId, s.subjectId, s.day] += 1 if c.subjectType == "lab" else length
         for cell in cells(s.day, s.startPeriod, length):
             for who in (("s", s.sectionId), ("f", s.facultyId), ("r", s.classroomId)):
                 if (who, cell) in used:
@@ -577,6 +632,19 @@ def verify(p: Problem, slots: List[ASlot], disruptions: List[Disruption]) -> Lis
             if s.facultyId in avail and cell not in avail[s.facultyId]:
                 problems.append(f"{name}: outside the teacher's availability")
     problems += ["daily subject limit broken" for (sec, sub, d), n in per_day.items() if n > day_limit(p, course[sec, sub], d)]
+    week = WEEK.get()
+    for f in {s.facultyId for s in slots}:
+        per_day = p.teacherMax.get(f) or week.teacherPerDay
+        for d in week.day_range:
+            total = run = 0
+            for q in range(1, week.periods + 1):
+                run = 0 if q - 1 in week.breaks else run
+                teaching = (("f", f), (d, q)) in used or (d, q) in busy_f.get(f, ())
+                total, run = (total + 1, run + 1) if teaching else (total, 0)
+                if week.teacherInRow and run > week.teacherInRow:
+                    problems.append("a teacher has too many periods in a row")
+            if per_day and total > per_day:
+                problems.append("a teacher has too many periods in a day")
     problems += ["too many periods placed" for k, n in placed.items() if n > course[k].periodsPerWeek]
     return problems
 
@@ -586,18 +654,20 @@ def refine_quality(bm: BoundModel, cost: int, placed, p, original, w, disruption
     m = bm.m
     m.Add(bm.objective <= cost)
     spans = []
+    periods = WEEK.get().periods
+    morning = min(WEEK.get().breaks, default=(periods + 1) // 2)
     for table in (bm.section_at, bm.faculty_at):
         groups = defaultdict(list)
         for (who, d, q), vs in table.items():
             groups[who, d].append((q, vs))
         for day_cells in groups.values():
-            lo, hi = m.NewIntVar(1, PERIODS + 1, ""), m.NewIntVar(0, PERIODS + 1, "")
+            lo, hi = m.NewIntVar(1, periods + 1, ""), m.NewIntVar(0, periods + 1, "")
             m.Add(hi >= lo - 1)
             for q, vs in day_cells:
-                m.Add(lo <= q + (PERIODS + 1) * (1 - sum(vs)))
+                m.Add(lo <= q + (periods + 1) * (1 - sum(vs)))
                 m.Add(hi >= q * sum(vs))
             spans.append(hi - lo + 1)
-    m.Minimize(4 * sum(spans) + sum(v for (i, d, s, f), v in bm.t.items() if s > LUNCH_AFTER))
+    m.Minimize(4 * sum(spans) + sum(v for (i, d, s, f), v in bm.t.items() if s > morning))
     m.ClearHints()
     keep = set(placed)
     for k, v in bm.t.items():
@@ -612,6 +682,7 @@ def refine_quality(bm: BoundModel, cost: int, placed, p, original, w, disruption
 
 @router.post("/repair")
 def repair(req: RepairRequest):
+    WEEK.set(req.week)
     started = time.time()
     original = original_placement(req, req.currentSlots)
     chosen, proven, bound, method = solve_repair(req, original, req.weights, req.allowSubstitutes, req.disruptions, req.timeLimit, refine=True)
@@ -641,9 +712,9 @@ def without_locked(req: CompleteRequest) -> Problem:
     courses = []
     for c in req.courses:
         left = c.periodsPerWeek - taken[c.sectionId, c.subjectId]
-        if left > 0 and (c.subjectType == "theory" or left == c.periodsPerWeek):
-            courses.append(c.model_copy(update={"periodsPerWeek": left}))
-    return Problem.model_construct(courses=courses, rooms=req.rooms, availability=req.availability,
+        if left > 0 and left % block_length(c) == 0:
+            courses.append(c.model_copy(update={"periodsPerWeek": left, "blockLength": block_length(c) if c.subjectType == "lab" else None}))
+    return Problem.model_construct(courses=courses, rooms=req.rooms, availability=req.availability, week=req.week, teacherMax=req.teacherMax,
                                    dayLoad={k: dict(v) for k, v in load.items()}, **{k: dict(v) for k, v in busy.items()})
 
 
@@ -653,6 +724,7 @@ def complete(req: CompleteRequest):
     Places every missing class with the fewest changes. Classes in currentSlots may move,
     classes in lockedSlots may not. The proof covers the problem with the locks in force.
     """
+    WEEK.set(req.week)
     started = time.time()
     elapsed = lambda: int((time.time() - started) * 1000)
     p = without_locked(req)
@@ -672,6 +744,7 @@ def complete(req: CompleteRequest):
 
 @router.post("/resilience")
 def resilience(req: ResilienceRequest):
+    WEEK.set(req.week)
     started = time.time()
     original = original_placement(req, req.currentSlots)
     bm = BoundModel(req, original, req.weights, req.allowSubstitutes)
@@ -739,6 +812,8 @@ class TimeModel:
             length = block_length(c)
             for d, s in calendar_starts(c):
                 cs = cells(d, s, length)
+                if any(cell in busy_s.get(c.sectionId, ()) for cell in cs):
+                    continue
                 if any(cell in busy_f.get(c.facultyId, ()) for cell in cs):
                     if relaxed:
                         continue
@@ -761,20 +836,21 @@ class TimeModel:
 
         self.unplaced = {}
         for i, c in enumerate(p.courses):
-            blocks = 1 if c.subjectType == "lab" else c.periodsPerWeek
+            blocks = blocks_of(c)
             if relaxed:
                 self.unplaced[i] = m.NewIntVar(0, blocks, "")
                 m.Add(sum(per_course[i]) + self.unplaced[i] == blocks)
             else:
                 m.Add(sum(per_course[i]) >= blocks).OnlyEnforceIf(self.group("demand", i))
-        for (i, _), vs in per_day.items():
-            if p.courses[i].subjectType == "theory" and len(vs) > MAX_THEORY_PER_DAY:
-                con = m.Add(sum(vs) <= MAX_THEORY_PER_DAY)
+        for (i, d), vs in per_day.items():
+            if len(vs) > day_limit(p, p.courses[i], d):
+                con = m.Add(sum(vs) <= day_limit(p, p.courses[i], d))
                 if not relaxed:
                     con.OnlyEnforceIf(self.group("daily", "all"))
         for table in (section_at, faculty_at):
             for vs in table.values():
                 m.AddAtMostOne(vs)
+        limit_teachers(m, p, faculty_at, busy_f, None if relaxed else lambda f: self.group("limit", f))
 
         self.extra_rooms = {}
         for (kind, d, q), items in pool_at.items():
@@ -820,7 +896,7 @@ def minimal_conflict(tm: TimeModel, deadline: float):
         return status, None, False
     core = core or list(tm.groups)
     # Try to drop demands first: the shorter the list of classes, the easier it is to read
-    order = {"demand": 0, "daily": 1, "committed": 2, "rooms": 3, "availability": 4}
+    order = {"demand": 0, "daily": 1, "limit": 2, "committed": 3, "rooms": 4, "availability": 5}
     pending = sorted(core, key=lambda g: (order[g[0]], str(g[1])))
     needed, proven = [], True
     while pending:
@@ -847,11 +923,16 @@ def describe_group(p: Problem, g) -> dict:
         text = f"{c.sectionName} needs {c.periodsPerWeek} period(s) of {c.subjectCode} with {c.facultyCode}"
         return {"rule": "Weekly periods", "text": text, "subjectCode": c.subjectCode, "sectionName": c.sectionName}
     if kind == "daily":
-        return {"rule": "Daily limit", "text": f"At most {MAX_THEORY_PER_DAY} periods of one theory subject per day"}
+        return {"rule": "Daily limit", "text": f"At most {WEEK.get().subjectPerDay} period(s) of one theory subject per day, and one session of a lab"}
     if kind == "rooms":
         n = sum(1 for r in p.rooms if r.roomType == who)
         return {"rule": "Rooms", "text": f"Only {n} {who} room(s), minus periods booked by other departments and rooms too small for a class"}
     code = next(c.facultyCode for c in p.courses if c.facultyId == who)
+    if kind == "limit":
+        week = WEEK.get()
+        per_day = p.teacherMax.get(who) or week.teacherPerDay
+        parts = ([f"{per_day} periods a day"] if per_day else []) + ([f"{week.teacherInRow} in a row"] if week.teacherInRow else [])
+        return {"rule": "Teacher limits", "text": f"{code} may teach at most {' and '.join(parts)}", "facultyId": who}
     if kind == "availability":
         cs = availability_map(p)[who]
         return {"rule": "Faculty availability", "text": f"{code} is only available {describe_cells(cs)}" if cs else f"{code} is not available", "facultyId": who}
@@ -906,19 +987,19 @@ def cheapest_fix(p: Problem, limit: float) -> Optional[dict]:
         for n in range(max(need.values())):
             rid = f"__extra_{kind}_{n}"
             fixed.rooms.append(ARoom(id=rid, name=rid, capacity=seats, roomType=kind))
-            fixed.busyRooms[rid] = [[d, q] for d in range(DAYS) for q in range(1, PERIODS + 1) if need.get((d, q), 0) <= n]
+            fixed.busyRooms[rid] = [[d, q] for d in WEEK.get().day_range for q in range(1, WEEK.get().periods + 1) if need.get((d, q), 0) <= n]
     for i, u in tm.unplaced.items():
         n = solver.Value(u)
         if n:
             c = p.courses[i]
             lost = n * block_length(c)
             actions.append({"type": "reduce", "periods": lost, "text": f"Drop or reassign {lost} period(s) of {c.subjectCode} for {c.sectionName}"})
-            if c.subjectType == "lab" or n == c.periodsPerWeek:
+            if n == blocks_of(c):
                 fixed.courses = [x for x in fixed.courses if (x.sectionId, x.subjectId) != (c.sectionId, c.subjectId)]
             else:
                 for x in fixed.courses:
                     if (x.sectionId, x.subjectId) == (c.sectionId, c.subjectId):
-                        x.periodsPerWeek -= n
+                        x.periodsPerWeek -= lost
     if not actions:
         return None
     ok = confirm(fixed, max(1.0, limit - (time.time() - started))) if fixed.courses else True
@@ -928,7 +1009,7 @@ def cheapest_fix(p: Problem, limit: float) -> Optional[dict]:
 def bottlenecks(p: Problem) -> List[dict]:
     """Teachers and room pools by how much of their usable time is needed"""
     avail, busy = availability_map(p), busy_sets(p.busyFaculty)
-    grid = {(d, q) for d in range(DAYS) for q in range(1, PERIODS + 1)}
+    grid = {(d, q) for d in WEEK.get().day_range for q in range(1, WEEK.get().periods + 1)}
     need, code = defaultdict(int), {}
     for c in p.courses:
         need[c.facultyId] += c.periodsPerWeek
@@ -948,6 +1029,7 @@ def bottlenecks(p: Problem) -> List[dict]:
 
 @router.post("/diagnose")
 def diagnose(req: DiagnoseRequest):
+    WEEK.set(req.week)
     started = time.time()
     deadline = started + req.timeBudget
     done = lambda **kw: {"success": True, "bottlenecks": bottlenecks(req), "conflict": [], "conflictMinimal": False, "fix": None,
@@ -966,7 +1048,7 @@ def diagnose(req: DiagnoseRequest):
     status, groups, proven = minimal_conflict(tm, started + req.timeBudget * 0.5)
     left = max(2.0, deadline - time.time())
     if groups is not None:
-        order = ["demand", "availability", "committed", "rooms", "daily"]
+        order = ["demand", "availability", "limit", "committed", "rooms", "daily"]
         groups = sorted(groups, key=lambda g: (order.index(g[0]), str(g[1])))
         return done(verdict="infeasible", conflict=[describe_group(req, g) for g in groups], conflictMinimal=proven,
                     fix=cheapest_fix(req, left))

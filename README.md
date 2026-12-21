@@ -45,6 +45,7 @@ Run these in the Supabase SQL editor, in this order. Each can be run again safel
 2. `my-app/scripts/021_college_department_hierarchy.sql`
 3. `my-app/scripts/025_editor_cover_sharing.sql`
 4. `my-app/scripts/026_lock_down_access.sql`. Never skip it: it decides who can read and change what.
-5. Optional sample data: `022_sample_college_hierarchy.sql` (one college) or `024_large_university.sql` (100 classes). The sample accounts have public passwords, so use them on a test database only.
+5. `my-app/scripts/027_timings_groups_calendar_exams.sql`. Run it before you deploy the app and the edge functions.
+6. Optional sample data: `022_sample_college_hierarchy.sql` (one college) or `024_large_university.sql` (100 classes). The sample accounts have public passwords, so use them on a test database only.
 
-The app needs `SUPABASE_SERVICE_ROLE_KEY` on the server. Never put that key in a file that is committed.
+The app needs `SUPABASE_SERVICE_ROLE_KEY` on the server. The assistant answers written questions only when `GROQ_API_KEY` is set as well. Never put these keys in a file that is committed.

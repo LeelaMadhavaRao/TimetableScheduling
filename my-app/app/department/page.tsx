@@ -142,7 +142,7 @@ export default async function DepartmentHomePage() {
         </section>
       )}
 
-      {setUp && <p className="text-sm text-slate-400">Teaching changed? <Link href="/department/import" className="inline-flex items-center gap-1 text-blue-300 underline-offset-4 hover:underline"><FileSpreadsheet className="size-4" />Import the sheet again</Link>. Only the differences are written.</p>}
+      {setUp && <p className="text-sm text-slate-400">Teaching changed? <Link href="/department/import" className="text-blue-300 underline-offset-4 hover:underline"><FileSpreadsheet className="mr-1 inline size-4 align-[-3px]" />Import the sheet again</Link>. Only the differences are written.</p>}
     </div>
   )
 }

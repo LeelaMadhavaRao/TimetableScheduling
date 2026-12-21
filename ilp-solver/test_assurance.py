@@ -150,6 +150,39 @@ class Resilience(unittest.TestCase):
         self.assertEqual(r["resilienceScore"], 0.5)
 
 
+class OwnWeek(unittest.TestCase):
+    """A college with 5 days of 6 periods, lunch after P3 and its own limits"""
+    WEEK = dict(days=[6, 6, 6, 6, 6, 0, 0], lateYears=[], lateDays=[6, 6, 6, 6, 6, 0, 0], periods=6, breaks=[3], subjectPerDay=1, teacherPerDay=3, teacherInRow=2, seats=1)
+
+    def test_grid_and_limits_hold(self):
+        cs = [course(s, "M", "F1", 5) for s in "ABC"] + [{**course("A", "L", "F2", 4, "lab"), "blockLength": 2}]
+        r = a.complete(a.CompleteRequest(courses=cs, rooms=[room("R"), room("L", "lab")], week=self.WEEK, timeLimit=20))
+        self.assertTrue(r["success"], r)
+        self.assertEqual(r["periodsLost"], 0)
+        labs = [s for s in r["slots"] if s.subjectId == "L"]
+        self.assertEqual((len(labs), len({s.day for s in labs})), (2, 2))
+        for d in range(5):
+            at = sorted(s.startPeriod for s in r["slots"] if s.facultyId == "F1" and s.day == d)
+            self.assertEqual(len(at), 3)
+            self.assertNotIn(at, ([1, 2, 3], [4, 5, 6]))
+
+    def test_diagnosis_names_the_teacher_limit(self):
+        cs = [course(s, "M", "F1", 5) for s in "ABCD"]
+        r = a.diagnose(a.DiagnoseRequest(courses=cs, rooms=[room("R"), room("S")], week=self.WEEK))
+        self.assertEqual(r["verdict"], "infeasible")
+        self.assertIn("Teacher limits", [c["rule"] for c in r["conflict"]])
+
+    def test_linked_class_time_is_respected(self):
+        busy = {"A": [[d, q] for d in range(5) for q in range(1, 7) if (d, q) != (4, 6)]}
+        r = a.complete(a.CompleteRequest(courses=[course("A", "M", "F1", 1)], rooms=[room("R")], week=self.WEEK, busySections=busy))
+        self.assertEqual([(s.day, s.startPeriod) for s in r["slots"]], [(4, 6)])
+
+    def test_a_closed_day_is_never_used(self):
+        r = a.repair(a.RepairRequest(courses=[course("A", "M", "F1", 1)], rooms=[room("R")], week=self.WEEK,
+                                     currentSlots=[slot(course("A", "M", "F1"), "R", 0, 1)], disruptions=[dict(type="faculty", id="F1", days=[0, 1, 2, 3, 4])]))
+        self.assertEqual(r["periodsLost"], 1)
+
+
 class Complete(unittest.TestCase):
     def run_(self, **kw):
         return a.complete(a.CompleteRequest(**kw))

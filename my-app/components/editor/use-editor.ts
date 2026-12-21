@@ -30,6 +30,7 @@ export const newSlotId = () => `new-${Date.now().toString(36)}-${counter++}`
 
 /** Keeps the ids of classes the solver left alone, so history and "what changed" stay readable */
 function relabel(before: EditorSlot[], after: EditorSlot[]): EditorSlot[] {
+  // Sessions of one lab are alike; those of a linked class are told apart by their course key
   const place = (s: EditorSlot) => `${s.course}@${s.day}-${s.start}`
   const spare = new Map<string, EditorSlot[]>()
   const exact = new Map(before.map((s) => [place(s), s]))

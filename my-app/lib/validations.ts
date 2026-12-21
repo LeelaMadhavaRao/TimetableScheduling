@@ -37,9 +37,9 @@ export const subjectSchema = z.object({
 
 export const availabilitySchema = z.object({
   faculty_id: z.string().uuid(),
-  day_of_week: z.number().int().min(0).max(5),
-  start_period: z.number().int().min(1).max(8),
-  end_period: z.number().int().min(1).max(8),
+  day_of_week: z.number().int().min(0).max(6),
+  start_period: z.number().int().min(1).max(12),
+  end_period: z.number().int().min(1).max(12),
 }).refine((d) => d.end_period >= d.start_period, {
   message: "End period must be >= start period",
 })

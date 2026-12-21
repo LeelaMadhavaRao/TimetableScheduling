@@ -14,7 +14,7 @@ import { handleCors } from "../_shared/cors.ts"
 import { setSolverUrl, validateScheduleCompleteness } from "../_shared/base-generator.ts"
 import { buildSchedulingContext } from "../_shared/constraints.ts"
 import { summarizeTimetable } from "../_shared/metrics.ts"
-import { runBaseStage } from "../_shared/pipeline.ts"
+import { needsFlexibleGenerator, runBaseStage, runFlexibleBase } from "../_shared/pipeline.ts"
 import { Disruption, runIncrementalReschedule } from "../_shared/rescheduler.ts"
 import { AlgorithmMode } from "../_shared/scheduling-types.ts"
 import {
@@ -131,13 +131,26 @@ async function handleGenerate(supabase: Supabase, admin: DepartmentAdminSession,
   // stuck at "generating"
   try {
     const problem = await loadDepartmentProblem(supabase, admin.collegeId, sectionIds)
-    if (problem.courses.length === 0) {
+    if (problem.courses.length === 0 && problem.activities.length === 0) {
       return fail(200, { error: "The selected sections have no subjects assigned" }, "Selected sections have no subjects assigned")
     }
     if (problem.rooms.length === 0) {
       return fail(200, { error: "Your college has no classrooms configured" }, "No classrooms configured")
     }
     console.log(`[Edge Function] ${problem.courses.length} courses, ${problem.rooms.length} rooms, ${problem.committedSlotCount} committed slots from other departments`)
+
+    if (problem.alsoNeeded.length > 0) {
+      const { data: names } = await supabase.from("sections").select("name").in("id", problem.alsoNeeded)
+      const list = (names || []).map((n: { name: string }) => n.name).join(", ")
+      return fail(200, { error: `These classes share a linked class with ${list}. Select ${list} as well.` }, `Select ${list} as well: they share a linked class`)
+    }
+    if (needsFlexibleGenerator(problem.options, problem.activities, problem.courses)) {
+      if (mode === "baseline") {
+        const why = "The old method only knows the original timings and no linked classes. Use the recommended method."
+        return fail(200, { error: why }, why)
+      }
+      return await saveFlexible(supabase, admin, job, sectionIds, problem, executionLogs, fail)
+    }
 
     await supabase
       .from("timetable_jobs")
@@ -147,7 +160,7 @@ async function handleGenerate(supabase: Supabase, admin: DepartmentAdminSession,
       })
       .eq("id", job.id)
 
-    const base = await runBaseStage(mode, problem.courses, problem.rooms, problem.availability, problem.occupancy)
+    const base = await runBaseStage(mode, problem.courses, problem.rooms, problem.availability, problem.occupancy, problem.options)
     const slots = base.slots
     console.log(`[Edge Function] Base stage finished in ${base.timeMs}ms with ${slots.length} slots`)
 
@@ -183,7 +196,7 @@ async function handleGenerate(supabase: Supabase, admin: DepartmentAdminSession,
       )
     }
 
-    const ctx = buildSchedulingContext(problem.courses, problem.rooms, problem.availability, problem.occupancy)
+    const ctx = buildSchedulingContext(problem.courses, problem.rooms, problem.availability, problem.occupancy, problem.options)
     const summary = summarizeTimetable(slots, ctx)
 
     await supabase
@@ -201,20 +214,7 @@ async function handleGenerate(supabase: Supabase, admin: DepartmentAdminSession,
       })
       .eq("id", job.id)
 
-    // Keep only the newest unpublished run per (department, section set, mode)
-    const { data: oldJobs } = await supabase
-      .from("timetable_jobs")
-      .select("id")
-      .eq("department_id", admin.departmentId)
-      .eq("section_key", sectionKeyOf(sectionIds))
-      .eq("algorithm_mode", mode)
-      .eq("run_type", "full")
-      .eq("is_published", false)
-      .neq("id", job.id)
-    if (oldJobs && oldJobs.length > 0) {
-      // deno-lint-ignore no-explicit-any
-      await supabase.from("timetable_jobs").delete().in("id", oldJobs.map((j: any) => j.id))
-    }
+    await dropOlderDrafts(supabase, admin, sectionIds, mode, job.id)
 
     return jsonResponse({
       success: true,
@@ -231,6 +231,71 @@ async function handleGenerate(supabase: Supabase, admin: DepartmentAdminSession,
   }
 }
 
+async function dropOlderDrafts(supabase: Supabase, admin: DepartmentAdminSession, sectionIds: string[], mode: AlgorithmMode, jobId: string): Promise<void> {
+  // Keep only the newest unpublished run per (department, section set, mode)
+  const { data: oldJobs } = await supabase
+    .from("timetable_jobs")
+    .select("id")
+    .eq("department_id", admin.departmentId)
+    .eq("section_key", sectionKeyOf(sectionIds))
+    .eq("algorithm_mode", mode)
+    .eq("run_type", "full")
+    .eq("is_published", false)
+    .neq("id", jobId)
+  if (oldJobs && oldJobs.length > 0) {
+    // deno-lint-ignore no-explicit-any
+    await supabase.from("timetable_jobs").delete().in("id", oldJobs.map((j: any) => j.id))
+  }
+}
+
+type Fail = (status: number, payload: Record<string, unknown>, message: string) => Promise<Response>
+
+/** Base stage for colleges with their own week, teacher limits or linked classes */
+async function saveFlexible(
+  supabase: Supabase,
+  admin: DepartmentAdminSession,
+  job: { id: string },
+  sectionIds: string[],
+  problem: Awaited<ReturnType<typeof loadDepartmentProblem>>,
+  executionLogs: string[],
+  fail: Fail,
+): Promise<Response> {
+  await supabase.from("timetable_jobs").update({ progress: 40, message: "Placing linked classes, then everything else..." }).eq("id", job.id)
+  const base = runFlexibleBase(problem.courses, problem.rooms, problem.availability, problem.occupancy, problem.options, problem.activities)
+  console.log(`[Edge Function] Flexible base stage: ${base.linked.slots.length} linked rows, ${base.seeds.length} seeds in ${base.timeMs}ms`)
+
+  const missing = [
+    ...base.linked.missing.map((m) => ({ section: m.activity.name, subject: "Linked class", type: "linked", expected: 1, scheduled: 0, reason: `No time found: ${m.reason}` })),
+    ...base.missing.map((m) => ({ ...m, type: "time" })),
+  ]
+  if (missing.length > 0) {
+    return fail(
+      200,
+      { error: "INCOMPLETE_SCHEDULE", details: missing, message: `${missing.length} subject(s) do not fit. ${missing[0].section}, ${missing[0].subject}: ${missing[0].reason}.` },
+      `Incomplete schedule: ${missing.length} subjects missing`,
+    )
+  }
+
+  const slots = base.seeds[0]
+  const { error } = await supabase.from("timetable_base").insert(toSlotRows(job.id, [...slots, ...base.linked.slots], admin.id))
+  if (error) return fail(500, { error: error.message }, "Error saving timetable: " + error.message)
+  const count = slots.length + base.linked.slots.length
+  const { error: updateError } = await supabase
+    .from("timetable_jobs")
+    .update({
+      status: "base_complete",
+      progress: 100,
+      message: `Base timetable ready (${count} slots in ${base.timeMs}ms)`,
+      base_generation_time: base.timeMs,
+      metrics: { mode: "enhanced", base: { ...summarizeTimetable(slots, base.ctx), timeMs: base.timeMs, diversification: null, committedSlotsRespected: problem.committedSlotCount } },
+      seed_population: base.seeds.map(packSlots),
+    })
+    .eq("id", job.id)
+  if (updateError) return fail(500, { error: updateError.message }, "Error saving timetable: " + updateError.message)
+  await dropOlderDrafts(supabase, admin, sectionIds, "enhanced", job.id)
+  return jsonResponse({ success: true, jobId: job.id, mode: "enhanced", slotsGenerated: count, generationTime: base.timeMs, executionLogs })
+}
+
 // deno-lint-ignore no-explicit-any
 async function handleReschedule(supabase: Supabase, admin: DepartmentAdminSession, body: any, executionLogs: string[]): Promise<Response> {
   const { data: parent } = await supabase
@@ -245,7 +310,7 @@ async function handleReschedule(supabase: Supabase, admin: DepartmentAdminSessio
 
   const days = (Array.isArray(body.disruption?.days) ? body.disruption.days : [])
     .map(Number)
-    .filter((d: number) => Number.isInteger(d) && d >= 0 && d <= 5)
+    .filter((d: number) => Number.isInteger(d) && d >= 0 && d <= 6)
   let disruption: Disruption
   if (body.disruption?.type === "room" && typeof body.disruption.roomId === "string") {
     disruption = { type: "room", roomId: body.disruption.roomId, days }
@@ -257,7 +322,13 @@ async function handleReschedule(supabase: Supabase, admin: DepartmentAdminSessio
 
   const { data: rows, error } = await selectAll(() => supabase.from("timetable_optimized").select("*").eq("job_id", parent.id).order("id"))
   if (error) throw error
-  const currentSlots = fromSlotRows(rows || [])
+  const everything = fromSlotRows(rows || [])
+  const linked = everything.filter((s) => s.linkId)
+  const hit = linked.filter((s) => (days.length === 0 || days.includes(s.day)) && (disruption.type === "faculty" ? s.facultyId === disruption.facultyId : s.classroomId === disruption.roomId))
+  if (hit.length > 0) {
+    return jsonResponse({ success: false, error: "This affects a linked class (lab batches or combined class). Move it in the editor, or arrange cover for the day." }, 400)
+  }
+  const currentSlots = everything.filter((s) => !s.linkId)
   const problem = await loadDepartmentProblem(supabase, admin.collegeId, parent.section_ids)
 
   console.log(`[Reschedule] ${disruption.type} disruption on days [${days.join(",") || "all"}] for job ${parent.id}`)
@@ -267,6 +338,7 @@ async function handleReschedule(supabase: Supabase, admin: DepartmentAdminSessio
     rooms: problem.rooms,
     availability: problem.availability,
     occupancy: problem.occupancy,
+    options: { ...problem.options, fixed: linked },
     disruption,
   })
 
@@ -308,10 +380,10 @@ async function handleReschedule(supabase: Supabase, admin: DepartmentAdminSessio
     .single()
   if (jobError) throw jobError
 
-  const slotRows = toSlotRows(job.id, result.slots, admin.id)
+  const slotRows = toSlotRows(job.id, [...result.slots, ...linked], admin.id)
   const [baseInsert, optimizedInsert] = await Promise.all([
     supabase.from("timetable_base").insert(slotRows),
-    supabase.from("timetable_optimized").insert(toSlotRows(job.id, result.slots, admin.id, result.summary.quality)),
+    supabase.from("timetable_optimized").insert(toSlotRows(job.id, [...result.slots, ...linked], admin.id, result.summary.quality)),
   ])
   if (baseInsert.error || optimizedInsert.error) {
     const message = (baseInsert.error || optimizedInsert.error).message

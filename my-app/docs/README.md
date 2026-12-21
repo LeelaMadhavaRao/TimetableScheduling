@@ -22,12 +22,13 @@ This documentation explains how the timetable scheduling system generates and op
 | 12 | [Frontend–Backend Integration](./12-frontend-backend-integration.md) | Auth, environment, data access, edge-function and API contracts, generate → compare → publish integration |
 | 13 | [Product Comparison & Base Paper](./13-product-comparison-and-base-paper.md) | Competing products, 2025-2026 papers, the diagnosis / stress test / repair / fairness checks, benchmark results |
 | 14 | [Editing, Cover & Sharing](./14-editing-cover-and-sharing.md) | Import, drag-and-drop editing, leave and cover, share links, and the setup they need |
+| 15 | [Timings, Groups, Calendar, Exams & Assistant](./15-timings-groups-calendar-exams-assistant.md) | College week and rules, lab batches, combined classes, holidays, exams, the AI assistant, and the setup they need |
 
 ## 🎯 Quick Start
 
 ### Understanding the System
 
-0. New users: start with **[Editing, Cover & Sharing](./14-editing-cover-and-sharing.md)**, then the **[User Guide & Complete Flow](./11-user-guide-and-complete-flow.md)** (written before the current Create page, so some button names differ)
+0. New users: start with **[Editing, Cover & Sharing](./14-editing-cover-and-sharing.md)** and **[Timings, Groups, Calendar, Exams & Assistant](./15-timings-groups-calendar-exams-assistant.md)**, then the **[User Guide & Complete Flow](./11-user-guide-and-complete-flow.md)** (written before the current Create page, so some button names differ)
 1. Start with **[Architecture Overview](./01-architecture-overview.md)** for the big picture
 2. Read **[Base Timetable Generation](./02-base-timetable-generation.md)** for core logic
 3. Explore **[ILP Solver](./03-ilp-solver-constraint-programming.md)** for constraint programming

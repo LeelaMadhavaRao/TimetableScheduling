@@ -69,9 +69,11 @@ Deno.serve(async (req) => {
       return jsonResponse({ success: false, error: "No base timetable found" }, 404)
     }
 
-    const baseSlots = fromSlotRows(baseRows)
+    const everything = fromSlotRows(baseRows)
+    const linked = everything.filter((s) => s.linkId)
+    const baseSlots = everything.filter((s) => !s.linkId)
     const problem = await loadDepartmentProblem(supabase, admin.collegeId, job.section_ids)
-    const ctx = buildSchedulingContext(problem.courses, problem.rooms, problem.availability, problem.occupancy)
+    const ctx = buildSchedulingContext(problem.courses, problem.rooms, problem.availability, problem.occupancy, { ...problem.options, fixed: linked })
     const seeds =
       mode === "enhanced" && Array.isArray(job.seed_population) && job.seed_population.length > 0
         ? (job.seed_population as PackedSlot[][]).map(unpackSlots)
@@ -95,7 +97,7 @@ Deno.serve(async (req) => {
     await supabase.from("timetable_optimized").delete().eq("job_id", job.id)
     const { error: insertError } = await supabase
       .from("timetable_optimized")
-      .insert(toSlotRows(job.id, result.finalSlots, admin.id, result.final.quality))
+      .insert(toSlotRows(job.id, [...result.finalSlots, ...linked], admin.id, result.final.quality))
     if (insertError) {
       await supabase.from("timetable_jobs").update({ status: "failed", message: "Error saving optimized timetable: " + insertError.message }).eq("id", job.id)
       return jsonResponse({ success: false, error: insertError.message }, 500)
@@ -120,7 +122,7 @@ Deno.serve(async (req) => {
               quality: s.quality,
               // Each alternative's own hard-constraint report, used when the admin switches to it
               hard: evaluateHardConstraints(s.slots, ctx),
-              slots: packSlots(s.slots),
+              slots: packSlots([...s.slots, ...linked]),
             }))
           : null,
         selected_solution: result.paretoFront ? 0 : null,
@@ -135,7 +137,7 @@ Deno.serve(async (req) => {
       optimizationTime,
       hardViolations: hard.totalViolations,
       paretoFrontSize: result.process.paretoFrontSize,
-      slotsOptimized: result.finalSlots.length,
+      slotsOptimized: result.finalSlots.length + linked.length,
     })
   } catch (error) {
     console.error("[Edge Function] Error:", error)

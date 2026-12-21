@@ -93,7 +93,7 @@ export function SubjectList({ subjects: initialSubjects, departments, faculty }:
                       {subject.subject_type}
                     </Badge>
                   </TableCell>
-                  <TableCell>{subject.periods_per_week}</TableCell>
+                  <TableCell>{subject.periods_per_week}{subject.block_length && subject.block_length < subject.periods_per_week ? ` (${subject.periods_per_week / subject.block_length} × ${subject.block_length})` : ""}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
                       {subject.subject_faculty?.map((sf) => (

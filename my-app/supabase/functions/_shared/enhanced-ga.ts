@@ -16,7 +16,8 @@
 // Mutation works on day blocks: swap Block(d, s) with Block(d', s), or relocate one slot,
 // applying the move only if the grid accepts it.
 
-import { FeasibilityGrid, HARD_RULES, SchedulingContext } from "./constraints.ts"
+import { FeasibilityGrid, SchedulingContext } from "./constraints.ts"
+import { crossesBreak, dayCount, morningEnd, periodCount } from "./week.ts"
 import {
   BASELINE_WEIGHTS,
   computeObjectives,
@@ -28,7 +29,7 @@ import {
   populationDiversity,
   weightedQuality,
 } from "./metrics.ts"
-import { cloneSlots, courseKey, createRng, DayOfWeek, Period, slotPeriods, TimetableSlot } from "./scheduling-types.ts"
+import { cloneSlots, courseKey, createRng, DayOfWeek, Period, sessionLength, slotKey, slotPeriods, TimetableSlot } from "./scheduling-types.ts"
 
 export interface EnhancedConfig {
   populationSize: number
@@ -93,6 +94,9 @@ export class NSGA2TimetableOptimizer {
   private rng: () => number
   private config: EnhancedConfig
   private required = new Map<string, number>()
+  private readonly days: number
+  private readonly periods: number
+  private readonly morning: number
 
   initialPopulation: TimetableSlot[][] = []
   /** Instrumentation hook: sees every offspring (its time is excluded from totalTimeMs) */
@@ -119,6 +123,9 @@ export class NSGA2TimetableOptimizer {
   constructor(private seeds: TimetableSlot[][], private ctx: SchedulingContext, config: Partial<EnhancedConfig> = {}) {
     this.config = { ...ENHANCED_CONFIG, ...config }
     this.rng = createRng(this.config.rngSeed)
+    this.days = dayCount(ctx.week)
+    this.periods = periodCount(ctx.week)
+    this.morning = morningEnd(ctx.week)
     for (const c of ctx.courses) this.required.set(courseKey(c.sectionId, c.subjectId), c.periodsPerWeek)
   }
 
@@ -328,15 +335,17 @@ export class NSGA2TimetableOptimizer {
       let missing = course.periodsPerWeek - (scheduled.get(ck) || 0)
       if (missing <= 0) continue
       // Labs are one continuous block; theory goes in pieces of at most 2 periods
-      const pieces = course.subjectType === "lab" ? (missing >= course.periodsPerWeek ? [course.periodsPerWeek] : []) : []
+      const block = sessionLength(course)
+      const pieces: number[] = course.subjectType === "lab" ? new Array(Math.floor(missing / block)).fill(block) : []
       if (course.subjectType === "theory") {
         while (missing > 0) {
-          pieces.push(Math.min(2, missing))
-          missing -= Math.min(2, missing)
+          const piece = Math.min(2, missing, this.ctx.week.rules.subjectPerDay)
+          pieces.push(piece)
+          missing -= piece
         }
       }
       for (const length of pieces) {
-        const place = () => this.placeNew(child, grid, course, length) || (length === 2 && this.placeNew(child, grid, course, 1) && this.placeNew(child, grid, course, 1))
+        const place = () => this.placeNew(child, grid, course, length) || (length === 2 && course.subjectType === "theory" && this.placeNew(child, grid, course, 1) && this.placeNew(child, grid, course, 1))
         let placed = place()
         if (!placed) {
           // The room reservation steers departments apart but must not leave a gap: borrow
@@ -354,10 +363,10 @@ export class NSGA2TimetableOptimizer {
   private placeNew(child: TimetableSlot[], grid: FeasibilityGrid, course: SchedulingContext["courses"][number], length: number): boolean {
     const template = { sectionId: course.sectionId, subjectId: course.subjectId, facultyId: course.facultyId, classroomId: "" }
     const positions: TimetableSlot[] = []
-    for (let day = 0; day < 6; day++) {
-      for (let start = 1; start + length - 1 <= 8; start++) {
+    for (let day = 0; day < this.days; day++) {
+      for (let start = 1; start + length - 1 <= this.periods; start++) {
         const end = start + length - 1
-        if (start <= HARD_RULES.LUNCH_AFTER_PERIOD && end > HARD_RULES.LUNCH_AFTER_PERIOD) continue
+        if (crossesBreak(this.ctx.week, start, end)) continue
         positions.push({ ...template, day: day as DayOfWeek, startPeriod: start as Period, endPeriod: end as Period })
       }
     }
@@ -404,10 +413,10 @@ export class NSGA2TimetableOptimizer {
   /** A feasible new position for `slot` (already removed from the grid), avoiding `avoid` */
   private relocateAnywhere(slot: TimetableSlot, grid: FeasibilityGrid, avoid: TimetableSlot): TimetableSlot | null {
     const length = slotPeriods(slot)
-    for (let day = 0; day < 6; day++) {
-      for (let start = 1; start + length - 1 <= 8; start++) {
+    for (let day = 0; day < this.days; day++) {
+      for (let start = 1; start + length - 1 <= this.periods; start++) {
         const end = start + length - 1
-        if (start <= HARD_RULES.LUNCH_AFTER_PERIOD && end > HARD_RULES.LUNCH_AFTER_PERIOD) continue
+        if (crossesBreak(this.ctx.week, start, end)) continue
         if (day === avoid.day && start <= avoid.endPeriod && avoid.startPeriod <= end) continue
         const candidate = { ...slot, day: day as DayOfWeek, startPeriod: start as Period, endPeriod: end as Period }
         const rooms = grid.roomsFor(candidate)
@@ -503,7 +512,7 @@ export class NSGA2TimetableOptimizer {
     const pool: number[] = []
     for (let i = 0; i < child.length; i++) {
       const s = child[i]
-      if (key === "labCompactness" ? isLab(s) && s.day > 0 : key === "morningPreference" ? s.startPeriod > HARD_RULES.LUNCH_AFTER_PERIOD : true) pool.push(i)
+      if (key === "labCompactness" ? isLab(s) && s.day > 0 : key === "morningPreference" ? s.startPeriod > this.morning : true) pool.push(i)
     }
     if (pool.length === 0) return false
     const index = pool[Math.floor(this.rng() * pool.length)]
@@ -518,7 +527,7 @@ export class NSGA2TimetableOptimizer {
 
     // Per-day occupancy of the section / faculty (excluding the slot being moved)
     const busy = (owner: "section" | "faculty") => {
-      const days = Array.from({ length: 6 }, () => new Uint8Array(10))
+      const days = Array.from({ length: this.days }, () => new Uint8Array(this.periods + 2))
       for (const o of child) {
         if (o === slot || (owner === "section" ? o.sectionId !== slot.sectionId : o.facultyId !== slot.facultyId)) continue
         for (let p = o.startPeriod; p <= o.endPeriod; p++) days[o.day][p] = 1
@@ -526,14 +535,15 @@ export class NSGA2TimetableOptimizer {
       return days
     }
     const ownerBusy = key === "studentGap" ? busy("section") : key === "facultyGap" ? busy("faculty") : null
-    const facultyLoad = new Array(6).fill(0)
+    const avoid = this.ctx.avoid.get(slot.facultyId)
+    const facultyLoad = new Array(this.days).fill(0)
     if (key === "workloadBalance") for (const o of child) if (o !== slot && o.facultyId === slot.facultyId) facultyLoad[o.day] += slotPeriods(o)
 
     const candidates: { c: TimetableSlot; score: number }[] = []
-    for (let day = 0; day < 6; day++) {
-      for (let start = 1; start + length - 1 <= 8; start++) {
+    for (let day = 0; day < this.days; day++) {
+      for (let start = 1; start + length - 1 <= this.periods; start++) {
         const end = start + length - 1
-        if (start <= HARD_RULES.LUNCH_AFTER_PERIOD && end > HARD_RULES.LUNCH_AFTER_PERIOD) continue
+        if (crossesBreak(this.ctx.week, start, end)) continue
         if (day === slot.day && start === slot.startPeriod) continue
         let score: number
         switch (key) {
@@ -541,15 +551,16 @@ export class NSGA2TimetableOptimizer {
             score = day
             break
           case "morningPreference":
-            score = start > HARD_RULES.LUNCH_AFTER_PERIOD ? 10 : start
+            score = start > this.morning ? 10 : start
             break
           case "workloadBalance":
             score = facultyLoad[day]
             break
           default: {
             const d = ownerBusy![day]
-            const adjacent = (start > 1 && d[start - 1] === 1) || (end < 8 && d[end + 1] === 1)
+            const adjacent = (start > 1 && d[start - 1] === 1) || (end < this.periods && d[end + 1] === 1)
             score = adjacent ? 0 : d.some((v) => v === 1) ? 2 : 1
+            if (key === "facultyGap" && avoid) for (let p = start; p <= end; p++) if (avoid.has(slotKey(day, p))) score += 3
           }
         }
         candidates.push({ c: { ...slot, day: day as DayOfWeek, startPeriod: start as Period, endPeriod: end as Period }, score: score + this.rng() * 0.5 })
@@ -562,7 +573,7 @@ export class NSGA2TimetableOptimizer {
   /** Block(d, s) <-> Block(d', s): the section's whole day moves, keeping course coverage */
   private swapDayBlocks(child: TimetableSlot[], grid: FeasibilityGrid): boolean {
     const pivot = child[Math.floor(this.rng() * child.length)]
-    const d2 = Math.floor(this.rng() * 6) as DayOfWeek
+    const d2 = Math.floor(this.rng() * this.days) as DayOfWeek
     return this.swapSectionDays(child, grid, pivot.sectionId, pivot.day, d2)
   }
 
@@ -622,8 +633,8 @@ export class NSGA2TimetableOptimizer {
 
     const at = (day: number, start: number): TimetableSlot | null => {
       const end = start + length - 1
-      if (day < 0 || day > 5 || start < 1 || end > 8) return null
-      if (start <= HARD_RULES.LUNCH_AFTER_PERIOD && end > HARD_RULES.LUNCH_AFTER_PERIOD) return null
+      if (day < 0 || day >= this.days || start < 1 || end > this.periods) return null
+      if (crossesBreak(this.ctx.week, start, end)) return null
       if (day === slot.day && start === slot.startPeriod) return null
       return { ...slot, day: day as DayOfWeek, startPeriod: start as Period, endPeriod: end as Period }
     }
@@ -634,7 +645,7 @@ export class NSGA2TimetableOptimizer {
       ),
     )
     const sameDay: TimetableSlot[] = []
-    for (let start = 1; start + length - 1 <= 8; start++) {
+    for (let start = 1; start + length - 1 <= this.periods; start++) {
       const c = at(slot.day, start)
       if (c && !local.some((l) => l.day === c.day && l.startPeriod === c.startPeriod)) sameDay.push(c)
     }

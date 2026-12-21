@@ -1,7 +1,7 @@
 // How evenly the inconvenience of a timetable is shared between faculty members.
 //
 // Each member's weekly burden adds three things the timetable (not the teaching load)
-// decides: idle periods between classes, last-hour classes (P7-P8), and days on campus
+// decides: idle periods between classes, classes in the last two periods of the day (P7-P8 in an 8-period day), and days on campus
 // beyond the fewest their load needs. Jain's index over the burdens summarises the spread:
 // 1 = everyone carries the same, 1/n = one person carries everything.
 
@@ -29,11 +29,10 @@ export interface FairnessReport {
   faculty: FacultyBurden[]
 }
 
-const LATE_FROM_PERIOD = 7
 /** Most periods a day assumed when working out the fewest days a load needs */
 const PERIODS_PER_FULL_DAY = 6
 
-export function fairnessReport(slots: FairnessSlot[]): FairnessReport {
+export function fairnessReport(slots: FairnessSlot[], periodsPerDay = 8): FairnessReport {
   const weeks = new Map<string, Map<number, Set<number>>>()
   for (const s of slots) {
     if (!weeks.has(s.facultyId)) weeks.set(s.facultyId, new Map())
@@ -50,7 +49,7 @@ export function fairnessReport(slots: FairnessSlot[]): FairnessReport {
       const ps = [...day]
       periods += ps.length
       idlePeriods += Math.max(...ps) - Math.min(...ps) + 1 - ps.length
-      latePeriods += ps.filter((p) => p >= LATE_FROM_PERIOD).length
+      latePeriods += ps.filter((p) => p > periodsPerDay - 2).length
     }
     const extraDays = Math.max(0, week.size - Math.ceil(periods / PERIODS_PER_FULL_DAY))
     return { facultyId, periods, idlePeriods, latePeriods, extraDays, burden: idlePeriods + latePeriods + extraDays }

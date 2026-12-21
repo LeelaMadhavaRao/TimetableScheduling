@@ -1,11 +1,13 @@
 // Shared scheduling types used by the generation, optimization and evaluation modules.
 // Kept free of Deno/npm imports so the algorithms can also be run under Node for experiments.
 
-export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5
-export type Period = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+/** 0 = Monday. How many days and periods exist is decided by the college week (week.ts). */
+export type DayOfWeek = number
+export type Period = number
 export type SubjectType = "theory" | "lab"
 export type AlgorithmMode = "baseline" | "enhanced"
 
+/** The original fixed calendar; still what the baseline generator and the experiments use */
 export const DAYS_PER_WEEK = 6
 export const PERIODS_PER_DAY = 8
 
@@ -17,6 +19,10 @@ export interface TimetableSlot {
   day: DayOfWeek
   startPeriod: Period
   endPeriod: Period
+  /** Classes sharing a link are taught at the same moment and never clash with each other */
+  linkId?: string | null
+  /** Part of the class this is for, e.g. "Batch 1" */
+  batch?: string | null
 }
 
 export interface CourseAssignment {
@@ -31,6 +37,8 @@ export interface CourseAssignment {
   facultyCode: string
   studentCount: number
   yearLevel: number
+  /** Periods of one unbroken session of a lab; unset = the whole weekly amount in one go */
+  blockLength?: number
 }
 
 export interface ClassroomOption {
@@ -118,6 +126,12 @@ export function mergeOccupancy(a: Occupancy, b: Occupancy): Occupancy {
   }
   merged.roomCaps = a.roomCaps ?? b.roomCaps
   return merged
+}
+
+/** Length of one session: labs are unbroken blocks, theory is counted period by period */
+export function sessionLength(c: Pick<CourseAssignment, "subjectType" | "periodsPerWeek" | "blockLength">): number {
+  if (c.subjectType !== "lab") return 1
+  return c.blockLength && c.blockLength < c.periodsPerWeek && c.periodsPerWeek % c.blockLength === 0 ? c.blockLength : c.periodsPerWeek
 }
 
 export function slotPeriods(slot: TimetableSlot): number {

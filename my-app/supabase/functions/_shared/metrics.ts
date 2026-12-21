@@ -2,11 +2,12 @@
 // enhanced, is scored with these same functions so the comparison is apples-to-apples.
 
 import { evaluateHardConstraints, HardConstraintReport, SchedulingContext } from "./constraints.ts"
-import { courseKey, DAYS_PER_WEEK, PERIODS_PER_DAY, slotPeriods, TimetableSlot } from "./scheduling-types.ts"
+import { courseKey, slotKey, slotPeriods, TimetableSlot } from "./scheduling-types.ts"
+import { dayCount, morningEnd, openDays, periodCount } from "./week.ts"
 
 /** All five objectives are expressed as "higher is better" in [0, 1] */
 export interface ObjectiveVector {
-  facultyGap: number // f1' = 1 - normalized faculty idle gaps
+  facultyGap: number // f1' = 1 - normalized faculty idle gaps (less the share taught at "rather not" times, if any)
   studentGap: number // f2' = 1 - normalized student idle gaps
   workloadBalance: number // f3  = 1 - mean coefficient of variation of daily load
   morningPreference: number // f4  = share of periods in P1-P4
@@ -30,15 +31,16 @@ export const BASELINE_WEIGHTS: ObjectiveVector = {
   labCompactness: 0.1,
 }
 
-function idleGapScore(groups: Map<string, Map<number, number[]>>): number {
+function idleGapScore(groups: Map<string, Map<number, number[]>>, periodsPerDay: number): number {
   let totalGapRatio = 0
   let teachingDays = 0
   for (const days of groups.values()) {
-    for (const periods of days.values()) {
-      if (periods.length === 0) continue
-      periods.sort((a, b) => a - b)
+    for (const all of days.values()) {
+      if (all.length === 0) continue
+      // A combined class has one row per section; count the period once
+      const periods = [...new Set(all)].sort((a, b) => a - b)
       const span = periods[periods.length - 1] - periods[0] + 1
-      totalGapRatio += (span - periods.length) / PERIODS_PER_DAY
+      totalGapRatio += (span - periods.length) / periodsPerDay
       teachingDays++
     }
   }
@@ -58,24 +60,48 @@ function collect(slots: TimetableSlot[], keyOf: (s: TimetableSlot) => string): M
 }
 
 export function computeObjectives(slots: TimetableSlot[], ctx: SchedulingContext): ObjectiveVector {
-  const facultyGap = idleGapScore(collect(slots, (s) => s.facultyId))
-  const studentGap = idleGapScore(collect(slots, (s) => s.sectionId))
+  const { week } = ctx
+  // Linked classes count towards everyone's day even though the optimizer does not move them
+  const all = ctx.fixed.length > 0 ? slots.concat(ctx.fixed) : slots
+  let facultyGap = idleGapScore(collect(all, (s) => s.facultyId), periodCount(week))
+  const studentGap = idleGapScore(collect(all, (s) => s.sectionId), periodCount(week))
+  if (ctx.avoid.size > 0) {
+    let unwanted = 0
+    let taught = 0
+    for (const s of slots) {
+      const avoid = ctx.avoid.get(s.facultyId)
+      for (let p = s.startPeriod; p <= s.endPeriod; p++) {
+        taught++
+        if (avoid?.has(slotKey(s.day, p))) unwanted++
+      }
+    }
+    if (taught > 0) facultyGap *= 1 - unwanted / taught
+  }
+  const days = openDays(week).length
+  const lastDay = Math.max(1, dayCount(week) - 1)
+  const morningLast = morningEnd(week)
 
   // Workload balance: coefficient of variation of each faculty member's daily load,
   // normalized by its maximum possible value sqrt(days - 1)
   const loads = new Map<string, number[]>()
-  for (const slot of slots) {
-    if (!loads.has(slot.facultyId)) loads.set(slot.facultyId, new Array(DAYS_PER_WEEK).fill(0))
+  const counted = new Set<string>()
+  for (const slot of all) {
+    if (slot.linkId) {
+      const once = `${slot.facultyId}|${slot.linkId}|${slot.day}|${slot.startPeriod}`
+      if (counted.has(once)) continue
+      counted.add(once)
+    }
+    if (!loads.has(slot.facultyId)) loads.set(slot.facultyId, new Array(lastDay + 1).fill(0))
     loads.get(slot.facultyId)![slot.day] += slotPeriods(slot)
   }
   let cvSum = 0
   for (const daily of loads.values()) {
-    const mean = daily.reduce((a, b) => a + b, 0) / DAYS_PER_WEEK
+    const mean = daily.reduce((a, b) => a + b, 0) / days
     if (mean === 0) continue
-    const sd = Math.sqrt(daily.reduce((acc, v) => acc + (v - mean) ** 2, 0) / DAYS_PER_WEEK)
+    const sd = Math.sqrt(daily.reduce((acc, v) => acc + (v - mean) ** 2, 0) / days)
     cvSum += sd / mean
   }
-  const workloadBalance = loads.size > 0 ? Math.max(0, 1 - cvSum / loads.size / Math.sqrt(DAYS_PER_WEEK - 1)) : 1
+  const workloadBalance = loads.size > 0 ? Math.max(0, 1 - cvSum / loads.size / Math.sqrt(Math.max(1, days - 1))) : 1
 
   let morning = 0
   let total = 0
@@ -84,10 +110,10 @@ export function computeObjectives(slots: TimetableSlot[], ctx: SchedulingContext
   for (const slot of slots) {
     const periods = slotPeriods(slot)
     total += periods
-    for (let p = slot.startPeriod; p <= slot.endPeriod; p++) if (p <= 4) morning++
+    for (let p = slot.startPeriod; p <= slot.endPeriod; p++) if (p <= morningLast) morning++
     const course = ctx.courseByKey.get(courseKey(slot.sectionId, slot.subjectId))
     if (course?.subjectType === "lab") {
-      labScore += (DAYS_PER_WEEK - 1 - slot.day) / (DAYS_PER_WEEK - 1)
+      labScore += (lastDay - slot.day) / lastDay
       labs++
     }
   }

@@ -21,7 +21,7 @@ import { Plus } from "lucide-react"
 import type { Subject, Department, Faculty } from "@/lib/database"
 import { getSupabaseBrowserClient } from "@/lib/client"
 import { saveError } from "@/lib/rows"
-import { RULES } from "@/lib/timetable"
+import { useWeek } from "@/components/use-week"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/AuthContext"
 import { getUserScope } from "@/lib/auth"
@@ -34,6 +34,7 @@ interface SubjectDialogProps {
 }
 
 export function SubjectDialog({ subject, departments, faculty, trigger }: SubjectDialogProps) {
+  const week = useWeek()
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
@@ -41,6 +42,7 @@ export function SubjectDialog({ subject, departments, faculty, trigger }: Subjec
     name: subject?.name || "",
     subject_type: subject?.subject_type || "theory",
     periods_per_week: subject?.periods_per_week || 3,
+    block_length: subject?.subject_type === "lab" ? subject.block_length || subject.periods_per_week : 3,
     department_id: subject?.department_id || (departments.length === 1 ? departments[0].id : ""),
   })
   const [selectedFaculty, setSelectedFaculty] = useState<string[]>([])
@@ -67,7 +69,14 @@ export function SubjectDialog({ subject, departments, faculty, trigger }: Subjec
       setLoading(false)
       return
     }
-    const payload = { ...formData, department_id: formData.department_id || null }
+    // A lab is stored as weekly periods plus the length of one session
+    const { block_length, ...fields } = formData
+    const split = fields.subject_type === "lab" && block_length < fields.periods_per_week
+    const payload = {
+      ...fields, department_id: fields.department_id || null,
+      // Left out when it never applied, so this also works before scripts/027
+      ...(split || subject?.block_length ? { block_length: split ? block_length : null } : {}),
+    }
     let subjectId = subject?.id
 
     if (subject) {
@@ -152,11 +161,11 @@ export function SubjectDialog({ subject, departments, faculty, trigger }: Subjec
                 <Select
                   value={formData.subject_type}
                   onValueChange={(value: "theory" | "lab") => {
-                    // Labs are always 4 continuous periods once a week
                     setFormData({ 
                       ...formData, 
                       subject_type: value,
-                      periods_per_week: value === "lab" ? RULES.LAB_PERIODS : formData.periods_per_week 
+                      block_length: week.rules.labPeriods,
+                      periods_per_week: value === "lab" ? week.rules.labPeriods : formData.periods_per_week,
                     })
                   }}
                 >
@@ -195,10 +204,27 @@ export function SubjectDialog({ subject, departments, faculty, trigger }: Subjec
                 <p className="text-xs text-slate-400">Number of theory periods per week</p>
               </div>
             ) : (
-              <div className="rounded-lg bg-slate-700/50 p-3 space-y-1 border border-slate-600">
-                <p className="text-sm font-medium text-white">Lab Schedule</p>
-                <p className="text-xs text-slate-300">
-                  Lab subjects are automatically scheduled for {RULES.LAB_PERIODS} continuous periods (1 session) per week
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="block" className="text-white">Periods per session *</Label>
+                  <Input
+                    id="block" type="number" min="1" max={week.periods.length} required value={formData.block_length}
+                    onChange={(e) => {
+                      const sessions = Math.max(1, Math.round(formData.periods_per_week / (formData.block_length || 1)))
+                      const block = Number.parseInt(e.target.value) || 0
+                      setFormData({ ...formData, block_length: block, periods_per_week: block * sessions })
+                    }}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="sessions" className="text-white">Sessions per week *</Label>
+                  <Input
+                    id="sessions" type="number" min="1" max="6" required value={Math.round(formData.periods_per_week / (formData.block_length || 1)) || 1}
+                    onChange={(e) => setFormData({ ...formData, periods_per_week: (Number.parseInt(e.target.value) || 1) * formData.block_length })}
+                  />
+                </div>
+                <p className="col-span-2 text-xs text-slate-400">
+                  One session is an unbroken block. Sessions of the same lab go on different days. To split a class into batches, use Groups.
                 </p>
               </div>
             )}

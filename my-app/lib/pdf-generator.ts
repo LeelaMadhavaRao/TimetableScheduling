@@ -1,316 +1,122 @@
 import jsPDF from "jspdf"
-import autoTable from "jspdf-autotable"
+import autoTable, { type RowInput } from "jspdf-autotable"
+import type { PrintableSlot } from "@/lib/timetable-export"
+import { weekDays, weekPeriods } from "@/lib/week-view"
+import { DEFAULT_WEEK, type Week } from "@/supabase/functions/_shared/week"
 
-interface TimetableSlot {
-  day_of_week: number
-  start_period: number
-  end_period: number
-  sections: { name: string; year_level: number } | null
-  subjects: { name: string; code: string; subject_type: string } | null
-  faculty: { name: string; code: string } | null
-  classrooms: { name: string } | null
-}
+type Rgb = [number, number, number]
+const NAVY: Rgb = [30, 58, 138]
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-const PERIODS = ["1", "2", "3", "4", "5", "6", "7", "8"]
-
-interface TimetableData {
-  [section: string]: {
-    [day: number]: {
-      [period: number]: TimetableSlot
-    }
-  }
-}
-
-export async function generateTimetablePDF(
-  timetableSlots: TimetableSlot[],
-  jobId: string,
-  isOptimized: boolean,
-) {
-  // 🔍 DEBUG: Log incoming data to verify periods
-  console.log(`[PDF Generator] Starting PDF generation for job ${jobId}`)
-  console.log(`[PDF Generator] Total slots received: ${timetableSlots.length}`)
-
-  const labSlots = timetableSlots.filter(s => s.subjects?.subject_type === 'lab')
-  console.log(`[PDF Generator] Lab slots: ${labSlots.length}`)
-  labSlots.forEach((slot, i) => {
-    const span = slot.end_period - slot.start_period + 1
-    console.log(`  Lab ${i}: ${slot.subjects?.code} (${slot.sections?.name}) - Day ${slot.day_of_week}, P${slot.start_period}-${slot.end_period} (${span} periods)`)
-  })
-
-  const doc = new jsPDF({
-    orientation: "landscape",
-    unit: "mm",
-    format: "a4",
-  })
-
-  // Set document properties
+/** One A4 page per class: periods down, days across */
+export async function generateTimetablePDF(slots: PrintableSlot[], jobId: string, isOptimized: boolean, week: Week = DEFAULT_WEEK) {
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
   doc.setProperties({
-    title: `Timetable - ${isOptimized ? "Optimized" : "Base"}`,
-    subject: "Academic Timetable",
-    author: "Timetable Scheduling System",
-    keywords: "timetable, schedule",
-    creator: "Timetable Scheduling System",
+    title: `Timetable - ${isOptimized ? "Optimized" : "Base"}`, subject: "Academic Timetable", author: "Timetable Scheduling System",
+    keywords: "timetable, schedule", creator: "Timetable Scheduling System",
   })
+  const days = weekDays(week)
+  const columns = weekPeriods(week)
+  const bySection = new Map<string, PrintableSlot[]>()
+  for (const s of slots) if (s.sections?.name) bySection.set(s.sections.name, [...(bySection.get(s.sections.name) || []), s])
 
-  // Group slots by section
-  const sectionMap: { [key: string]: TimetableSlot[] } = {}
-  timetableSlots.forEach((slot) => {
-    const sectionName = slot.sections?.name
-    if (!sectionName) return
+  const names = [...bySection.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  names.forEach((name, page) => {
+    if (page > 0) doc.addPage()
+    const own = bySection.get(name)!
 
-    if (!sectionMap[sectionName]) {
-      sectionMap[sectionName] = []
-    }
-    sectionMap[sectionName].push(slot)
-  })
-
-  const sections = Object.keys(sectionMap).sort()
-  let isFirstPage = true
-  let pageNumber = 1
-
-  sections.forEach((sectionName) => {
-    if (!isFirstPage) {
-      doc.addPage()
-      pageNumber++
-    }
-    isFirstPage = false
-
-    const slots = sectionMap[sectionName]
-
-    // Add decorative header background with gradient effect
-    doc.setFillColor(30, 58, 138) // Deep blue
-    doc.rect(0, 0, 297, 50, "F")
-
-    // Accent line
-    doc.setFillColor(59, 130, 246) // Brighter blue
-    doc.rect(0, 46, 297, 4, "F")
-
-    // Main title
+    doc.setFillColor(...NAVY)
+    doc.rect(0, 0, 297, 34, "F")
+    doc.setFillColor(59, 130, 246)
+    doc.rect(0, 32, 297, 2, "F")
     doc.setTextColor(255, 255, 255)
-    doc.setFontSize(28)
-    doc.setFont("helvetica", "bold")
-    doc.text("Academic Timetable", 148.5, 18, { align: "center" })
-
-    // Section name with styling
     doc.setFontSize(20)
-    doc.setFont("helvetica", "normal")
-    doc.text(sectionName, 148.5, 32, { align: "center" })
-
-    // Metadata in header
+    doc.setFont("helvetica", "bold")
+    doc.text(name, 148.5, 15, { align: "center" })
     doc.setFontSize(9)
     doc.setFont("helvetica", "normal")
     doc.setTextColor(200, 220, 255)
-
-    const date = new Date().toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    })
-
-    const time = new Date().toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    })
-
-    doc.text(`Generated: ${date} | Time: ${time}`, 15, 42)
-
+    doc.text(`Printed ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}`, 15, 28)
     // Only an unfinished timetable needs a mark
     if (!isOptimized) {
       doc.setFillColor(245, 158, 11)
-      doc.roundedRect(247, 37, 35, 7, 1.5, 1.5, "F")
+      doc.roundedRect(247, 23, 35, 7, 1.5, 1.5, "F")
       doc.setTextColor(255, 255, 255)
       doc.setFontSize(8)
       doc.setFont("helvetica", "bold")
-      doc.text("FIRST STAGE", 264.5, 42, { align: "center" })
+      doc.text("FIRST STAGE", 264.5, 28, { align: "center" })
     }
 
-    // Create timetable grid
-    const timetableData: TimetableData = {}
-
-    slots.forEach((slot) => {
-      if (!timetableData[sectionName]) {
-        timetableData[sectionName] = {}
+    // Each period of a day belongs to the block that started first, so a clash can never shift a
+    // row. Lab batches that start together share one cell.
+    const block = new Map<string, { start: number; end: number; slots: PrintableSlot[] }>()
+    for (const s of [...own].sort((a, b) => a.start_period - b.start_period)) {
+      const at = (p: number) => `${s.day_of_week}-${p}`
+      const there = block.get(at(s.start_period))
+      if (there) {
+        there.slots.push(s)
+        continue
       }
-      if (!timetableData[sectionName][slot.day_of_week]) {
-        timetableData[sectionName][slot.day_of_week] = {}
+      const b = { start: s.start_period, end: s.start_period, slots: [s] }
+      for (let p = s.start_period; p <= s.end_period && !block.has(at(p)); p++) {
+        block.set(at(p), b)
+        b.end = p
       }
+    }
 
-      // Mark all periods from start to end. A period already taken is left to the earlier
-      // slot, so a clash can never leave a row with a missing cell (which shifts columns)
-      for (let p = slot.start_period; p <= slot.end_period; p++) {
-        if (timetableData[sectionName][slot.day_of_week][p]) continue
-        timetableData[sectionName][slot.day_of_week][p] = slot
-      }
-    })
-
-    // Prepare table data
-    const tableData: any[][] = []
-
-    PERIODS.forEach((period, periodIndex) => {
-      const row: any[] = [{ content: `Period ${period}`, styles: { fontStyle: "bold" } }]
-
-      DAYS.forEach((day, dayIndex) => {
-        const slot = timetableData[sectionName]?.[dayIndex]?.[periodIndex + 1]
-
-        if (slot) {
-          // A slot's first cell in this column: its start period, or the first period it still
-          // owns after a clash
-          const owned = (p: number) => timetableData[sectionName]?.[dayIndex]?.[p] === slot
-          const isStartPeriod = slot.start_period === periodIndex + 1 || !owned(periodIndex)
-
-          if (isStartPeriod) {
-            // Only add cell with content and rowSpan for the START period (span = periods it owns)
-            let spanPeriods = 0
-            while (periodIndex + 1 + spanPeriods <= slot.end_period && owned(periodIndex + 1 + spanPeriods)) spanPeriods++
-
-            if (slot.subjects && slot.faculty && slot.classrooms) {
-              const isLab = slot.subjects.subject_type === "lab"
-              // Show faculty name along with code
-              const facultyInfo = `${slot.faculty.name} (${slot.faculty.code})`
-              const cellContent = `${slot.subjects.code}\n${slot.subjects.name.substring(0, 32)}\n${facultyInfo}\n${slot.classrooms.name}`
-
-              row.push({
-                content: cellContent,
-                rowSpan: spanPeriods,
-                styles: {
-                  fillColor: isLab ? [254, 243, 199] : [219, 234, 254], // Yellow for lab, light blue for theory
-                  textColor: [0, 0, 0],
-                  fontSize: 7.5,
-                  halign: "center" as const,
-                  valign: "middle" as const,
-                  fontStyle: "normal",
-                  lineColor: [180, 200, 220],
-                  lineWidth: 0.2,
-                },
-              })
-            } else {
-              // Missing details still occupy the full span, so later columns stay aligned
-              row.push({ content: "", rowSpan: spanPeriods })
-            }
-          }
-          // For middle/end periods: DON'T push anything - cell is covered by rowSpan above
-          // jsPDF-autoTable handles this automatically
-        } else {
-          // No slot at all - add empty cell
-          row.push("")
+    const body: RowInput[] = []
+    for (const c of columns) {
+      if (c.breakBefore) body.push([{ content: c.breakBefore, colSpan: days.length + 1, styles: { fillColor: [241, 245, 249], textColor: [100, 116, 139], fontSize: 7, cellPadding: 0.8 } }])
+      const row: RowInput = [{ content: `P${c.period}\n${c.start}-${c.end}`, styles: { fontStyle: "bold", fillColor: [240, 245, 255], textColor: NAVY } }]
+      days.forEach((_, d) => {
+        const b = block.get(`${d}-${c.period}`)
+        if (!b) return (row as unknown[]).push("")
+        if (b.start !== c.period) {
+          // The row above already covers this cell, unless a break row came between them
+          if (!c.breakBefore) return
+          return (row as unknown[]).push({ content: "(continued)", rowSpan: spanFrom(columns, c.period, b.end), styles: { fillColor: [248, 250, 252], fontSize: 7 } })
         }
+        const lab = b.slots.some((s) => s.subjects?.subject_type === "lab")
+        const many = b.slots.length > 1
+        const content = b.slots
+          .map((s) => {
+            const teacher = s.faculty ? `${s.faculty.name}${s.faculty.code ? ` (${s.faculty.code})` : ""}` : ""
+            const title = `${s.subjects?.code ?? ""}${s.batch ? ` ${s.batch}` : ""}`
+            return many ? [title, s.faculty?.code || teacher, s.classrooms?.name].filter(Boolean).join(" · ") : [title, s.subjects?.name?.slice(0, 32), teacher, s.classrooms?.name].filter(Boolean).join("\n")
+          })
+          .join("\n")
+        ;(row as unknown[]).push({ content, rowSpan: spanFrom(columns, c.period, b.end), styles: { fillColor: lab ? [254, 243, 199] : [219, 234, 254], textColor: [0, 0, 0], fontSize: many ? 6.5 : 7.5 } })
       })
+      body.push(row)
+    }
 
-      tableData.push(row)
-    })
-
-    // Generate table with enhanced styling
     autoTable(doc, {
-      startY: 58,
-      head: [
-        [
-          { content: "Period", styles: { halign: "center" as const, fillColor: [30, 58, 138] as [number, number, number] } },
-          ...DAYS.map((day) => ({
-            content: day,
-            styles: { halign: "center" as const, fillColor: [30, 58, 138] as [number, number, number] },
-          })),
-        ],
-      ],
-      body: tableData,
+      startY: 40,
+      head: [["Period", ...days]],
+      body,
       theme: "grid",
-      styles: {
-        fontSize: 7, // Reduced font size
-        cellPadding: 2, // Reduced padding
-        lineColor: [220, 220, 220],
-        lineWidth: 0.25,
-        textColor: [20, 20, 20],
-        halign: "center" as const,
-        valign: "middle" as const,
-      },
-      headStyles: {
-        fillColor: [30, 58, 138],
-        textColor: [255, 255, 255],
-        fontStyle: "bold",
-        fontSize: 9, // Reduced head font size
-        lineColor: [20, 40, 100],
-        lineWidth: 0.4,
-      },
-      columnStyles: {
-        0: {
-          cellWidth: 18, // Reduced width
-          fontStyle: "bold",
-          fillColor: [240, 245, 255],
-          textColor: [30, 58, 138],
-          lineColor: [180, 200, 220],
-        },
-      },
-      margin: { left: 8, right: 8, bottom: 30 }, // Slightly smaller margins
-      pageBreak: 'avoid', // Prevent table splitting
-      didParseCell: function (data) {
-        // Remove empty cells created by rowspan
-        if (data.cell.raw === "" && data.cell.section === "body") {
-          const slot = timetableData[sectionName]?.[data.column.index - 1]?.[data.row.index + 1]
-          if (slot && slot.start_period < data.row.index + 1 && slot.end_period >= data.row.index + 1) {
-            data.cell.text = []
-          }
-        }
-      },
+      styles: { fontSize: 7, cellPadding: columns.length > 8 ? 1 : 1.6, lineColor: [200, 210, 225], lineWidth: 0.25, textColor: [20, 20, 20], halign: "center", valign: "middle" },
+      headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 9 },
+      columnStyles: { 0: { cellWidth: 22 } },
+      margin: { left: 8, right: 8, bottom: 14 },
+      pageBreak: "avoid",
     })
 
-    // Add footer with legend and stats - position dynamically after table
-    const pageHeight = doc.internal.pageSize.height
-    // Use finalY from last table to position footer, ensuring it doesn't overlap
-    const tableEndY = (doc as any).lastAutoTable.finalY || 150
-    const footerY = Math.max(tableEndY + 10, pageHeight - 30)
-
-    // Separator line
-    doc.setDrawColor(200, 200, 200)
-    doc.setLineWidth(0.3)
-    doc.line(10, footerY, 287, footerY)
-
-    // Legend (smaller, compact)
     doc.setFontSize(8)
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(30, 58, 138)
-    doc.text("Legend:", 15, footerY + 5)
-    // Theory legend
-    doc.setFillColor(219, 234, 254)
-    doc.rect(55, footerY + 1, 6, 5, "F")
+    doc.setTextColor(110, 110, 110)
     doc.setFont("helvetica", "normal")
-    doc.setFontSize(7)
-    doc.setTextColor(0, 0, 0)
-    doc.text("Theory | ", 63, footerY + 5)
-    // Lab legend
-    doc.setFillColor(254, 243, 199)
-    doc.rect(85, footerY + 1, 6, 5, "F")
-    doc.text("Lab | ", 93, footerY + 5)
-    // Period info
-    doc.setFontSize(6)
-    doc.setTextColor(100, 100, 100)
-    doc.text("Periods 1-8 | 45 min per period", 110, footerY + 5)
-
-    // Statistics
-    const uniqueSubjects = new Set(slots.map(s => s.subjects?.code).filter(Boolean)).size
-    const uniqueFaculty = new Set(slots.map(s => s.faculty?.code).filter(Boolean)).size
-    const totalSlots = slots.length
-
-    // Right aligned stats
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(50, 50, 50)
-    doc.setFontSize(8)
-    doc.text(`Total Classes: ${totalSlots}`, 240, footerY + 6, { align: "right" })
-
-    // Page footer
-    doc.setFontSize(8)
-    doc.setTextColor(120, 120, 120)
-    doc.setFont("helvetica", "normal")
-    doc.text("Timetable Scheduling System", 148.5, pageHeight - 5, { align: "center" })
-
-    // Page number
-    doc.setFontSize(7)
-    doc.text(`Page ${pageNumber}`, 285, pageHeight - 5, { align: "right" })
+    doc.text("Blue: theory   Yellow: lab", 10, 205)
+    doc.text("Timetable Scheduling System", 148.5, 205, { align: "center" })
+    doc.text(`Page ${page + 1} of ${names.length}`, 287, 205, { align: "right" })
   })
 
-  // Save the PDF
   const fileName = `${jobId === "timetable" ? "timetable" : `timetable-${jobId.slice(0, 8)}`}.pdf`
   doc.save(fileName)
-
   return fileName
+}
+
+/** Rows a block covers from a period on, up to the next break row */
+function spanFrom(columns: { period: number; breakBefore: string | null }[], from: number, to: number): number {
+  let n = 1
+  while (from + n <= to && !columns[from + n - 1].breakBefore) n++
+  return n
 }

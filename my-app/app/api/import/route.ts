@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { readRooms, readRows, readTeachers, readTeachingPlan, type Cell, type ImportKind, type RowIssue } from "@/lib/import-plan"
 import { getCurrentCollegeAdminId, getCurrentDepartmentAdmin, getServiceClient } from "@/lib/server"
-import { selectAll } from "@/supabase/functions/_shared/supabase-context"
+import { loadWeek, selectAll } from "@/supabase/functions/_shared/supabase-context"
 
 // Spreadsheet import. Without `apply` it only reports what would happen; with it, the same
 // checks run again and the rows are written. Nothing is ever deleted, and importing the same
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       const ownSections = sections.data.filter((s) => s.department_id === admin.departmentId).map((s) => s.id)
       const assigned = ownSections.length > 0 ? await selectAll(() => supabase.from("section_subjects").select("id, section_id, subject_id, faculty_id").in("section_id", ownSections).order("id")) : { data: [], error: null }
       check(assigned.error)
-      const plan = readTeachingPlan(rows, { departmentId: admin.departmentId, faculty: faculty.data, sections: sections.data, subjects: subjects.data, assignments: assigned.data })
+      const plan = readTeachingPlan(rows, { departmentId: admin.departmentId, faculty: faculty.data, sections: sections.data, subjects: subjects.data, assignments: assigned.data }, await loadWeek(supabase, admin.collegeId))
       preview.issues = [...issues, ...plan.issues].sort((a, b) => a.row - b.row)
       preview.warnings = plan.warnings
       const count = (label: string, list: { id?: string; changed: boolean }[]) => ({

@@ -9,6 +9,9 @@ export interface CoverClass {
   day: number
   startPeriod: number
   endPeriod: number
+  /** Lab batch or combined class: rows of one link happen together */
+  linkId?: string | null
+  batch?: string | null
 }
 
 export interface CoverTeacher {
@@ -44,6 +47,8 @@ export interface CoverInput {
   /** "teacher|period" pairs already away or already covering on that date */
   taken: Set<string>
   coversThisWeek: Map<string, number>
+  /** Teachers with their own daily limit */
+  maxPerDay?: Map<string, number>
 }
 
 /** Most periods a teacher should have on one day including the cover */
@@ -58,8 +63,11 @@ export function rankCovers(input: CoverInput): CoverSuggestion[] {
   for (const c of input.published) {
     if (c.sectionId === cls.sectionId) knows.add(c.facultyId)
     if (c.day !== cls.day) continue
-    load.set(c.facultyId, (load.get(c.facultyId) || 0) + c.endPeriod - c.startPeriod + 1)
-    for (let p = c.startPeriod; p <= c.endPeriod; p++) busy.add(`${c.facultyId}|${p}`)
+    for (let p = c.startPeriod; p <= c.endPeriod; p++) {
+      // A combined class has one row per section but is taught once
+      if (!busy.has(`${c.facultyId}|${p}`)) load.set(c.facultyId, (load.get(c.facultyId) || 0) + 1)
+      busy.add(`${c.facultyId}|${p}`)
+    }
   }
   const experts = input.subjectTeachers.get(cls.subjectId) || new Set<string>()
 
@@ -69,9 +77,9 @@ export function rankCovers(input: CoverInput): CoverSuggestion[] {
     if (periods.some((p) => busy.has(`${t.id}|${p}`) || input.taken.has(`${t.id}|${p}`))) continue
     const available = input.availability.get(t.id)
     if (available && !periods.every((p) => available.has(`${cls.day}-${p}`))) continue
-    const extra = Array.from({ length: 8 }, (_, i) => i + 1).filter((p) => input.taken.has(`${t.id}|${p}`)).length
+    const extra = Array.from({ length: 12 }, (_, i) => i + 1).filter((p) => input.taken.has(`${t.id}|${p}`)).length
     const periodsThatDay = (load.get(t.id) || 0) + extra
-    if (periodsThatDay + periods.length > MAX_PERIODS_PER_DAY_WITH_COVER) continue
+    if (periodsThatDay + periods.length > Math.min(MAX_PERIODS_PER_DAY_WITH_COVER, input.maxPerDay?.get(t.id) ?? 99)) continue
     const s = {
       facultyId: t.id,
       name: t.name,

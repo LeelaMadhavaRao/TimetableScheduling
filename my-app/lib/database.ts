@@ -1,5 +1,7 @@
-export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 // Monday to Saturday
-export type Period = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+/** 0 = Monday … 6 = Sunday; which days are open is up to the college (college_settings) */
+export type DayOfWeek = number
+/** 1 to 12 */
+export type Period = number
 export type SubjectType = "theory" | "lab"
 export type RoomType = "lab" | "theory"
 export type YearLevel = 1 | 2 | 3 | 4
@@ -25,6 +27,10 @@ export interface Faculty {
   department_id?: string
   college_id?: string
   phone?: string
+  /** Own daily limit; unset = the college's */
+  max_per_day?: number | null
+  /** "day-period" keys they would rather not teach */
+  avoid_slots?: string[]
   created_at: string
   updated_at: string
 }
@@ -44,6 +50,8 @@ export interface Subject {
   code: string
   subject_type: SubjectType
   periods_per_week: number
+  /** Periods of one lab session; unset = all weekly periods in one go */
+  block_length?: number | null
   department_id?: string
   created_at: string
   updated_at: string

@@ -2,6 +2,15 @@
 // department: its classes, subjects, teachers per subject and who teaches whom. Every row is
 // checked before anything is written, and the same checks run again on the server.
 
+import { crossesBreak, DEFAULT_WEEK, lastPeriod, openDays, type Week } from "../supabase/functions/_shared/week.ts"
+
+/** Most periods in a row without running into a break */
+function longestBlock(w: Week): number {
+  let best = 1
+  for (let a = 1; a <= w.periods.length; a++) for (let b = a; b <= w.periods.length && !crossesBreak(w, a, b); b++) best = Math.max(best, b - a + 1)
+  return best
+}
+
 export type Cell = string | number | boolean | Date | null | undefined
 export type ImportKind = "plan" | "teachers" | "rooms"
 
@@ -176,7 +185,8 @@ export interface TeachingPlan {
 
 const key = (x: string) => x.toLowerCase()
 
-export function readTeachingPlan(input: ImportRow[], college: CollegeData): TeachingPlan {
+export function readTeachingPlan(input: ImportRow[], college: CollegeData, week: Week = DEFAULT_WEEK): TeachingPlan {
+  const longest = longestBlock(week)
   const issues: RowIssue[] = []
   const warnings: RowIssue[] = []
   const sections = new Map<string, PlanSection & { row: number }>()
@@ -201,8 +211,8 @@ export function readTeachingPlan(input: ImportRow[], college: CollegeData): Teac
     if (!students) bad(`Students "${v.students}" should be a whole number`)
     if (!type) bad(`Type "${v.type}" should be theory or lab`)
     if (!periods) bad(`Periods "${v.periods}" should be 1 to 12`)
-    const tooLong = type === "lab" && !!periods && periods > 4
-    if (tooLong) bad("A lab is one unbroken block of at most 4 periods")
+    const tooLong = type === "lab" && !!periods && periods > longest
+    if (tooLong) bad(`A lab is one unbroken block of at most ${longest} periods`)
     if (v.section.length > 50) bad("Class name is longer than 50 characters")
     if (v.code.length > 20) bad("Subject code is longer than 20 characters")
     if (v.subject.length > 100) bad("Subject name is longer than 100 characters")
@@ -271,7 +281,7 @@ export function readTeachingPlan(input: ImportRow[], college: CollegeData): Teac
   }
   for (const [name, n] of classLoad) {
     const s = sections.get(name)!
-    const most = s.year === 1 ? 48 : 44
+    const most = openDays(week).reduce((sum, d) => sum + lastPeriod(week, d, s.year), 0)
     if (n > most) issues.push({ row: s.row, text: `${s.name} has ${n} periods; a week holds ${most}` })
   }
   for (const [id, n] of load) {

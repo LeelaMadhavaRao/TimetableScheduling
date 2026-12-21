@@ -35,11 +35,17 @@ Everyday features, against TimetableMaster only, which is the product the guides
 | Share link, PDF, Excel, print | Yes | Yes |
 | Calendar | Google and Outlook sync | Subscription link for any calendar app |
 | Phone use | iOS and Android apps | Website that works on phones and can be added to the home screen |
-| AI assistant | Yes | No |
+| Own timings, breaks and rules | Yes | Yes |
+| Electives with student choice and a personal timetable | Yes, in the Max plan | No |
+| Lab batches that rotate at the same time | Not stated | Yes |
+| Classes taught together | Yes | Yes |
+| Holidays and events | Yes | Yes, and cover and phone calendars follow them |
+| Exam timetable with seating and invigilators | Not stated | Yes |
+| AI assistant | Yes | Yes. It can test a disruption and prepare a move, which is checked by the same rules and waits for approval |
 
 Two points to be ready for in a review:
 
-- TimetableMaster is still ahead on native mobile apps, its AI assistant, exports to school systems and years of use by real schools. Our claim is better decisions and evidence at the moment of editing, not a longer feature list. "Easier to use" is not yet measured; step 3 below would measure it.
+- TimetableMaster is still ahead on native mobile apps, alternating weeks, travel time between buildings, leave balances, exports to school systems and years of use by real schools. Our claim is better decisions and evidence at the moment of editing, not a longer feature list. "Easier to use" is not yet measured; step 3 below would measure it.
 - Minimal change is not a new idea. UniTime already searches for it. Our claim is the proof, its speed, and combining it with diagnosis and stress testing.
 
 aSc Timetables and FET are not in the table. aSc's help pages could not be opened directly; search extracts show that it lists the constraints it had to relax. The FET pages we read did not cover these capabilities.
@@ -68,7 +74,7 @@ The existing draft in `paper/` uses a survey by Chen et al. as its base study. I
 
 ## What was added
 
-Four checks are on the new **Checks** page for department administrators. Editing, import, cover and sharing are described in [document 14](./14-editing-cover-and-sharing.md).
+Four checks are on the new **Checks** page for department administrators. Editing, import, cover and sharing are described in [document 14](./14-editing-cover-and-sharing.md); timings, groups, holidays, exams and the assistant in [document 15](./15-timings-groups-calendar-exams-assistant.md).
 
 1. **Will it fit?** Checks sections before generation. If no timetable exists, it lists a minimal set of conflicting rules: remove any one and that conflict disappears. It then finds the cheapest change and tests it on a full timetable.
 2. **Stress test.** Simulates one-day absences or room closures, busiest first, and lists those that would cost a class.
@@ -106,6 +112,8 @@ Full tables: [20 sections](../experiments/results/repair-srkr.md), [100 sections
 - The public MPP-ITC2019 cases have not been run. They need an adapter, because ITC-2019 uses week patterns and student enrolments that this system does not model.
 - Only one-day, single disruptions were benchmarked.
 - Costs of 10, 8 and 3 are our choice. Timetable staff should confirm them.
+- The results above were measured on the standard week without batches or combined classes. Those make the problem harder and have not been benchmarked.
+- The assistant was tested with scripted answers, not yet with real questions from timetable staff.
 - A substitute must already teach the same subject in the same timetable.
 
 ## Suggested next steps

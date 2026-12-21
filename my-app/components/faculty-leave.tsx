@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react"
 import { CalendarOff, Loader2, UserCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { PERIOD_TIMINGS } from "@/lib/timetable"
+import { useWeek } from "@/components/use-week"
+import { startOf } from "@/lib/week-view"
+import { morningEnd } from "@/supabase/functions/_shared/week"
 
 interface LeaveItem {
   id: string
@@ -30,6 +32,7 @@ const STATUS = { pending: ["Waiting for approval", "text-amber-200"], approved: 
 
 /** Leave requests and cover duties of the signed-in teacher */
 export function FacultyLeave() {
+  const week = useWeek()
   const [data, setData] = useState<{ enabled: boolean; leaves: LeaveItem[]; covers: CoverItem[] } | null>(null)
   const [form, setForm] = useState({ from: "", to: "", part: "day", reason: "" })
   const [busy, setBusy] = useState(false)
@@ -61,7 +64,7 @@ export function FacultyLeave() {
   }
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const part = { day: [null, null], morning: [1, 4], afternoon: [5, 8] }[form.part]!
+    const part = { day: [null, null], morning: [1, morningEnd(week)], afternoon: [morningEnd(week) + 1, week.periods.length] }[form.part]!
     const body = JSON.stringify({ from: form.from, to: form.to || form.from, startPeriod: part[0], endPeriod: part[1], reason: form.reason })
     if (await send(fetch("/api/faculty/leave", { method: "POST", headers: { "Content-Type": "application/json" }, body }))) setForm({ from: "", to: "", part: "day", reason: "" })
   }
@@ -75,7 +78,7 @@ export function FacultyLeave() {
           <ul className="space-y-2">
             {data.covers.map((c) => (
               <li key={c.id} className="rounded-md border border-slate-600 bg-slate-900/50 p-3 text-sm">
-                <p className="font-medium text-white">{show(c.cover_date)}, P{c.start_period}{c.end_period > c.start_period ? `–${c.end_period}` : ""} ({PERIOD_TIMINGS[c.start_period - 1].start})</p>
+                <p className="font-medium text-white">{show(c.cover_date)}, P{c.start_period}{c.end_period > c.start_period ? `–${c.end_period}` : ""} ({startOf(week, c.start_period)})</p>
                 <p className="text-slate-300">{c.subjects?.name} · {c.sections?.name} · {c.classrooms?.name}</p>
               </li>
             ))}

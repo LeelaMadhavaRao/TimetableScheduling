@@ -5,15 +5,15 @@ import {
   ClassroomOption,
   CourseAssignment,
   courseKey,
-  DAYS_PER_WEEK,
   FacultyAvailabilitySlot,
   Occupancy,
-  PERIODS_PER_DAY,
   slotKey,
   slotPeriods,
   TimetableSlot,
 } from "./scheduling-types.ts"
+import { calendarProblem, dayCount, DEFAULT_WEEK, periodCount, teacherDayProblem, Week } from "./week.ts"
 
+/** The original fixed rules. Colleges with their own week use ctx.week instead. */
 export const HARD_RULES = {
   LAB_PERIODS: 3,
   LUNCH_AFTER_PERIOD: 4,
@@ -30,6 +30,20 @@ export interface SchedulingContext {
   /** Declared availability; a faculty member absent from the map is available at all times */
   facultyAvailable: Map<string, Set<string>>
   occupancy: Occupancy
+  week: Week
+  /** Linked classes already placed (lab batches and combined classes); never moved here */
+  fixed: TimetableSlot[]
+  /** Teacher -> own daily limit, where it differs from the college's */
+  teacherPerDay: Map<string, number>
+  /** Teacher -> "day-period" they would rather not teach */
+  avoid: Map<string, Set<string>>
+}
+
+export interface ContextOptions {
+  week?: Week
+  fixed?: TimetableSlot[]
+  teacherPerDay?: Map<string, number>
+  avoid?: Map<string, Set<string>>
 }
 
 export function buildSchedulingContext(
@@ -37,6 +51,7 @@ export function buildSchedulingContext(
   rooms: ClassroomOption[],
   availability: FacultyAvailabilitySlot[],
   occupancy: Occupancy,
+  options: ContextOptions = {},
 ): SchedulingContext {
   const courseByKey = new Map<string, CourseAssignment>()
   for (const c of courses) courseByKey.set(courseKey(c.sectionId, c.subjectId), c)
@@ -53,7 +68,16 @@ export function buildSchedulingContext(
     rooms: new Map(rooms.map((r) => [r.id, r])),
     facultyAvailable,
     occupancy,
+    week: options.week ?? DEFAULT_WEEK,
+    fixed: options.fixed ?? [],
+    teacherPerDay: options.teacherPerDay ?? new Map(),
+    avoid: options.avoid ?? new Map(),
   }
+}
+
+/** Daily and in-a-row limits of one teacher; 0 = none */
+export function teacherLimits(ctx: Pick<SchedulingContext, "week" | "teacherPerDay">, facultyId: string): { perDay: number; inRow: number } {
+  return { perDay: ctx.teacherPerDay.get(facultyId) || ctx.week.rules.teacherPerDay, inRow: ctx.week.rules.teacherInRow }
 }
 
 export function isFacultyDeclaredAvailable(ctx: SchedulingContext, facultyId: string, key: string): boolean {
@@ -62,14 +86,8 @@ export function isFacultyDeclaredAvailable(ctx: SchedulingContext, facultyId: st
 }
 
 /** Day/period placement rules that do not depend on other slots (HC8, HC9, lunch) */
-export function respectsCalendarRules(slot: TimetableSlot, yearLevel: number): boolean {
-  if (slot.startPeriod < 1 || slot.endPeriod > PERIODS_PER_DAY || slot.endPeriod < slot.startPeriod) return false
-  if (slot.day < 0 || slot.day >= DAYS_PER_WEEK) return false
-  if (slot.startPeriod <= HARD_RULES.LUNCH_AFTER_PERIOD && slot.endPeriod > HARD_RULES.LUNCH_AFTER_PERIOD) return false
-  if (slot.day === HARD_RULES.SATURDAY && yearLevel !== 1 && slot.endPeriod > HARD_RULES.SATURDAY_LAST_PERIOD_NON_FIRST_YEAR) {
-    return false
-  }
-  return true
+export function respectsCalendarRules(slot: Pick<TimetableSlot, "day" | "startPeriod" | "endPeriod">, yearLevel: number, week: Week = DEFAULT_WEEK): boolean {
+  return calendarProblem(week, slot.day, slot.startPeriod, slot.endPeriod, yearLevel) === null
 }
 
 export interface HardConstraintReport {
@@ -80,6 +98,8 @@ export interface HardConstraintReport {
   facultyAvailability: number
   calendarRules: number
   theoryDailyLimit: number
+  /** Teacher-days over the daily or in-a-row limit */
+  teacherDailyLimit: number
   roomTypeOrCapacity: number
   coverageDeficitPeriods: number
   coverageSurplusPeriods: number
@@ -100,6 +120,7 @@ export function evaluateHardConstraints(slots: TimetableSlot[], ctx: SchedulingC
     facultyAvailability: 0,
     calendarRules: 0,
     theoryDailyLimit: 0,
+    teacherDailyLimit: 0,
     roomTypeOrCapacity: 0,
     coverageDeficitPeriods: 0,
     coverageSurplusPeriods: 0,
@@ -124,17 +145,42 @@ export function evaluateHardConstraints(slots: TimetableSlot[], ctx: SchedulingC
     return true
   }
 
+  // Rows of one linked class share their teacher, room or section on purpose; two different ones may not
+  const holder = new Map<string, string>()
+  const hold = (who: string, linkId: string): "new" | "same" | "clash" => {
+    const old = holder.get(who)
+    if (old === undefined) holder.set(who, linkId)
+    return old === undefined ? "new" : old === linkId ? "same" : "clash"
+  }
+  for (const slot of ctx.fixed) {
+    const link = slot.linkId ?? ""
+    for (let p = slot.startPeriod; p <= slot.endPeriod; p++) {
+      const key = slotKey(slot.day, p)
+      occupy(faculty, slot.facultyId, key)
+      occupy(rooms, slot.classroomId, key)
+      occupy(sections, slot.sectionId, key)
+      const teacher = hold(`f|${slot.facultyId}|${key}`, link)
+      const room = hold(`r|${slot.classroomId}|${key}`, link)
+      if (teacher === "clash") report.facultyOverlap++
+      if (room === "clash") report.roomOverlap++
+      if (hold(`s|${slot.sectionId}|${key}`, link) === "clash") report.sectionOverlap++
+      const teacherAway = teacher === "new" && ctx.occupancy.facultyBusy.get(slot.facultyId)?.has(key)
+      const roomAway = room === "new" && ctx.occupancy.roomBusy.get(slot.classroomId)?.has(key)
+      if (teacherAway || roomAway) report.crossDepartmentClash++
+    }
+  }
+
   for (const slot of slots) {
     const ck = courseKey(slot.sectionId, slot.subjectId)
     const course = ctx.courseByKey.get(ck)
     const room = ctx.rooms.get(slot.classroomId)
     periodsPerCourse.set(ck, (periodsPerCourse.get(ck) || 0) + slotPeriods(slot))
 
-    if (!respectsCalendarRules(slot, course?.yearLevel ?? 1)) report.calendarRules++
+    if (!respectsCalendarRules(slot, course?.yearLevel ?? 1, ctx.week)) report.calendarRules++
 
     if (course && room) {
       const typeOk = room.roomType === course.subjectType
-      const capacityOk = room.capacity >= Math.floor(course.studentCount * HARD_RULES.ROOM_CAPACITY_TOLERANCE)
+      const capacityOk = room.capacity >= Math.floor(course.studentCount * ctx.week.rules.seats)
       if (!typeOk || !capacityOk) report.roomTypeOrCapacity++
     }
 
@@ -156,7 +202,17 @@ export function evaluateHardConstraints(slots: TimetableSlot[], ctx: SchedulingC
   }
 
   for (const periods of subjectDay.values()) {
-    if (periods > HARD_RULES.MAX_THEORY_PERIODS_PER_DAY_PER_SUBJECT) report.theoryDailyLimit++
+    if (periods > ctx.week.rules.subjectPerDay) report.theoryDailyLimit++
+  }
+
+  for (const id of new Set(slots.map((s) => s.facultyId))) {
+    const { perDay, inRow } = teacherLimits(ctx, id)
+    if (!perDay && !inRow) continue
+    const elsewhere = ctx.occupancy.facultyBusy.get(id)
+    for (let d = 0; d < dayCount(ctx.week); d++) {
+      const used = (p: number) => !!faculty.get(id)?.has(slotKey(d, p)) || !!elsewhere?.has(slotKey(d, p))
+      if (teacherDayProblem(ctx.week, used, perDay, inRow)) report.teacherDailyLimit++
+    }
   }
 
   for (const course of ctx.courses) {
@@ -175,6 +231,7 @@ export function evaluateHardConstraints(slots: TimetableSlot[], ctx: SchedulingC
     report.facultyAvailability +
     report.calendarRules +
     report.theoryDailyLimit +
+    report.teacherDailyLimit +
     report.roomTypeOrCapacity +
     report.coverageDeficitPeriods +
     report.coverageSurplusPeriods
@@ -191,11 +248,18 @@ export class FeasibilityGrid {
   private rooms = new Map<string, Uint8Array>()
   private sections = new Map<string, Uint8Array>()
   private subjectDay = new Map<string, Uint8Array>()
-  private roomTypeUse = { theory: new Uint16Array(DAYS_PER_WEEK * PERIODS_PER_DAY), lab: new Uint16Array(DAYS_PER_WEEK * PERIODS_PER_DAY) }
+  private readonly days: number
+  private readonly periods: number
+  private roomTypeUse: Record<"theory" | "lab", Uint16Array>
   /** When true the college-wide room reservation is ignored (only real room availability counts) */
   borrowReserve = false
 
-  constructor(private ctx: SchedulingContext) {}
+  constructor(private ctx: SchedulingContext) {
+    this.days = dayCount(ctx.week)
+    this.periods = periodCount(ctx.week)
+    this.roomTypeUse = { theory: new Uint16Array(this.days * this.periods), lab: new Uint16Array(this.days * this.periods) }
+    for (const s of ctx.fixed) this.add(s)
+  }
 
   static fromSlots(ctx: SchedulingContext, slots: TimetableSlot[]): FeasibilityGrid {
     const grid = new FeasibilityGrid(ctx)
@@ -213,7 +277,7 @@ export class FeasibilityGrid {
   }
 
   private index(day: number, period: number): number {
-    return day * PERIODS_PER_DAY + (period - 1)
+    return day * this.periods + (period - 1)
   }
 
   add(slot: TimetableSlot): void {
@@ -225,7 +289,7 @@ export class FeasibilityGrid {
   }
 
   private update(slot: TimetableSlot, delta: number): void {
-    const size = DAYS_PER_WEEK * PERIODS_PER_DAY
+    const size = this.days * this.periods
     const f = this.cells(this.faculty, slot.facultyId, size)
     const r = this.cells(this.rooms, slot.classroomId, size)
     const s = this.cells(this.sections, slot.sectionId, size)
@@ -238,8 +302,8 @@ export class FeasibilityGrid {
       if (roomType) this.roomTypeUse[roomType][i] += delta
     }
     const course = this.ctx.courseByKey.get(courseKey(slot.sectionId, slot.subjectId))
-    if (course?.subjectType === "theory") {
-      const sd = this.cells(this.subjectDay, courseKey(slot.sectionId, slot.subjectId), DAYS_PER_WEEK)
+    if (course) {
+      const sd = this.cells(this.subjectDay, courseKey(slot.sectionId, slot.subjectId), this.days)
       sd[slot.day] += delta * slotPeriods(slot)
     }
   }
@@ -251,11 +315,12 @@ export class FeasibilityGrid {
    */
   timeFree(slot: TimetableSlot): boolean {
     const course = this.ctx.courseByKey.get(courseKey(slot.sectionId, slot.subjectId))
-    if (!respectsCalendarRules(slot, course?.yearLevel ?? 1)) return false
+    if (!respectsCalendarRules(slot, course?.yearLevel ?? 1, this.ctx.week)) return false
 
-    if (course?.subjectType === "theory") {
+    if (course) {
       const used = this.subjectDay.get(courseKey(slot.sectionId, slot.subjectId))?.[slot.day] || 0
-      if (used + slotPeriods(slot) > HARD_RULES.MAX_THEORY_PERIODS_PER_DAY_PER_SUBJECT) return false
+      // Two sessions of one lab go on different days
+      if (course.subjectType === "lab" ? used > 0 : used + slotPeriods(slot) > this.ctx.week.rules.subjectPerDay) return false
     }
 
     const f = this.faculty.get(slot.facultyId)
@@ -268,6 +333,12 @@ export class FeasibilityGrid {
       if (facultyBusy?.has(key)) return false
       if (!isFacultyDeclaredAvailable(this.ctx, slot.facultyId, key)) return false
     }
+    const { perDay, inRow } = teacherLimits(this.ctx, slot.facultyId)
+    if (perDay || inRow) {
+      const used = (p: number) =>
+        (p >= slot.startPeriod && p <= slot.endPeriod) || (!!f && f[this.index(slot.day, p)] > 0) || !!facultyBusy?.has(slotKey(slot.day, p))
+      if (teacherDayProblem(this.ctx.week, used, perDay, inRow)) return false
+    }
     return true
   }
 
@@ -277,7 +348,7 @@ export class FeasibilityGrid {
     const room = this.ctx.rooms.get(slot.classroomId)
     if (course && room) {
       if (room.roomType !== course.subjectType) return false
-      if (room.capacity < Math.floor(course.studentCount * HARD_RULES.ROOM_CAPACITY_TOLERANCE)) return false
+      if (room.capacity < Math.floor(course.studentCount * this.ctx.week.rules.seats)) return false
     }
     const r = this.rooms.get(slot.classroomId)
     const roomBusy = this.ctx.occupancy.roomBusy.get(slot.classroomId)

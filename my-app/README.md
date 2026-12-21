@@ -11,6 +11,10 @@ A comprehensive timetable scheduling system using **Integer Linear Programming (
 - **ILP-Based Generation**: Generate valid base timetable satisfying all hard constraints
 - **GA Optimization**: Optimize timetable for quality metrics (minimize gaps, balance workload)
 - **Real-time Updates**: Live progress tracking via Supabase subscriptions
+- **Own timings and rules**: Periods, breaks, days and limits per college
+- **Groups**: Lab batches that rotate, and classes taught together
+- **Calendar and exams**: Holidays that cover respects, exam timetables with seating and invigilators
+- **Assistant**: Questions about the timetable, and changes that wait for approval
 - **Timetable Viewer**: Browse timetables by section or faculty
 
 ## Scheduling Constraints
@@ -33,6 +37,8 @@ A comprehensive timetable scheduling system using **Integer Linear Programming (
 - Compact lab scheduling
 
 ## Period Timings
+
+The standard week. Each college can change it under **Timings**.
 
 **Morning Session**: 9:00-12:00
 - Period 1: 9:00-9:45

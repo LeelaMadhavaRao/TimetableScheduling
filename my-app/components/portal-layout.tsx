@@ -100,7 +100,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
               <div className="hidden sm:block min-w-0">
                 <span className="block whitespace-nowrap">Timetable System</span>
                 {subtitle && (
-                  <span title={subtitle} className="block max-w-56 xl:max-w-48 2xl:max-w-72 truncate text-xs font-normal text-slate-400">
+                  <span title={subtitle} className="block max-w-56 xl:max-w-48 min-[1700px]:max-w-72 truncate text-xs font-normal text-slate-400">
                     {subtitle}
                   </span>
                 )}
@@ -132,7 +132,7 @@ export function PortalLayout({ children, role, homeHref, navItems, subtitle, dis
                 )
               })}
               <div className="ml-2 pl-2 border-l border-blue-500/20 flex items-center gap-1 2xl:gap-2">
-                <span title={displayName ?? undefined} className="text-sm text-slate-400 hidden 2xl:inline max-w-40 truncate whitespace-nowrap">
+                <span title={displayName ?? undefined} className="text-sm text-slate-400 hidden min-[1700px]:inline max-w-40 truncate whitespace-nowrap">
                   {displayName}
                 </span>
                 <PasswordDialog />

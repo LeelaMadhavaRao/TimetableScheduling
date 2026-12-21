@@ -73,13 +73,14 @@ export async function getJobSlots(supabase: Supabase, job: EditorJob): Promise<S
 const KIND_TEXT = { batches: "Lab batches", combined: "Combined class" } as const
 
 /** One session of a linked class as something the editor can place */
-function linkedCourse(a: Activity, sections: Map<string, { name: string; yearLevel: number }>, codes: Map<string, string>): EditorCourse {
+function linkedCourse(a: Activity, sections: Map<string, { name: string; yearLevel: number }>, codes: Map<string, string>, subjectNames = new Map<string, string>()): EditorCourse {
   return {
     key: `link|${a.linkId}`, sectionId: a.sectionIds[0], sectionName: a.sectionIds.map((id) => sections.get(id)?.name ?? "").join(" + "),
     subjectId: "", subjectName: `${a.name} (${KIND_TEXT[a.kind]})`, subjectCode: [...new Set(a.parts.map((p) => codes.get(p.subjectId) ?? "?"))].join("/"),
     type: a.parts.every((p) => p.roomType === "lab") ? "lab" : "theory", periods: a.length, facultyId: "", students: Math.max(...a.parts.map((p) => p.seats)),
     yearLevel: Math.max(...a.yearLevels), teacherIds: [], link: a,
     partNames: a.parts.map((p) => [codes.get(p.subjectId) ?? "?", p.batch].filter(Boolean).join(" · ")),
+    partSubjects: a.parts.map((p) => subjectNames.get(p.subjectId) ?? codes.get(p.subjectId) ?? "?"),
   }
 }
 
@@ -109,9 +110,10 @@ export async function loadEditorProblem(supabase: Supabase, collegeId: string, s
   const activities = groups.flatMap((g) => expandGroup(g, known, week.rules.seats))
   const inGroup = new Set(activities.flatMap((a) => a.parts.flatMap((p) => p.sectionIds.map((id) => `${id}|${p.subjectId}`))))
   const groupSubjects = [...new Set(activities.flatMap((a) => a.parts.map((p) => p.subjectId)))]
-  const named = groupSubjects.length > 0 ? await supabase.from("subjects").select("id, code").in("id", groupSubjects) : { data: [], error: null }
+  const named = groupSubjects.length > 0 ? await supabase.from("subjects").select("id, code, name").in("id", groupSubjects) : { data: [], error: null }
   if (named.error) throw new Error(named.error.message)
   const codes = new Map((named.data || []).map((s) => [s.id as string, s.code as string]))
+  const subjectNames = new Map((named.data || []).map((s) => [s.id as string, s.name as string]))
 
   const subjectIds = [...new Set(assigned.data.map((a) => a.subject_id as string))]
   const mapped = subjectIds.length > 0 ? await selectAll(() => supabase.from("subject_faculty").select("id, subject_id, faculty_id").in("subject_id", subjectIds).order("id")) : { data: [], error: null }
@@ -135,7 +137,7 @@ export async function loadEditorProblem(supabase: Supabase, collegeId: string, s
       ...(a.subjects.block_length ? { blockLength: a.subjects.block_length } : {}),
     }
   })
-  courses.push(...activities.map((a) => linkedCourse(a, known, codes)))
+  courses.push(...activities.map((a) => linkedCourse(a, known, codes, subjectNames)))
   courses.sort((a, b) => a.yearLevel - b.yearLevel || a.sectionName.localeCompare(b.sectionName) || a.subjectCode.localeCompare(b.subjectCode))
 
   const teacherIds = [...new Set(courses.flatMap((c) => c.link?.parts.map((p) => p.facultyId) ?? c.teacherIds))]

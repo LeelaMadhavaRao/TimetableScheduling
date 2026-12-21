@@ -19,6 +19,8 @@ interface Entry {
   steps: string[]
   cards: Card[]
   error?: string
+  /** How it was answered, shown small under the answer */
+  how?: string
 }
 
 const QUICK = [
@@ -121,6 +123,7 @@ export function AssistantChat() {
           if (e.type === "text") change(id, (x) => ({ text: x.text + e.text }))
           else if (e.type === "step") change(id, (x) => ({ steps: x.steps[x.steps.length - 1] === e.text ? x.steps : [...x.steps, e.text], text: x.text && !x.text.endsWith("\n\n") ? `${x.text}\n\n` : x.text }))
           else if (e.type === "proposal") change(id, (x) => ({ cards: [...x.cards, { ...e.proposal, state: "open" }] }))
+          else if (e.type === "done") change(id, () => ({ how: e.level === 1 ? "Answered without AI" : `${e.level === 2 ? "AI chose what to look up" : "AI explained"} · ${e.requests} AI ${e.requests === 1 ? "request" : "requests"}` }))
           else change(id, () => ({ error: e.message }))
         }
       }
@@ -205,6 +208,7 @@ export function AssistantChat() {
                   </div>
                 ))}
                 {e.error && <p role="alert" className="text-sm text-amber-200">{e.error}</p>}
+                {e.how && !e.error && <p className="text-xs text-slate-500">{e.how}</p>}
               </div>
             ),
           )}
@@ -218,7 +222,7 @@ export function AssistantChat() {
           {entries.length > 0 && !busy && <Button type="button" variant="ghost" size="icon" aria-label="New conversation" onClick={() => setEntries([])}><RotateCcw /></Button>}
         </form>
       </div>
-      <p className="text-xs text-slate-400">Written questions are answered by an open AI model (gpt-oss) running at Groq. It receives your question and the names of teachers, classes, subjects and rooms it looks up. Emails, phone numbers and reasons for leave are never sent. It can make mistakes; every change is checked again when you press Apply.</p>
+      <p className="text-xs text-slate-400">Common questions are answered by the app itself, without AI. Other questions go to an open AI model (gpt-oss) running at Groq, which picks what to look up; the facts come from the app. It receives your question and the names of teachers, classes, subjects and rooms it looks up. Emails, phone numbers and reasons for leave are never sent. It can make mistakes; every change is checked again when you press Apply.</p>
     </div>
   )
 }

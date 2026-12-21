@@ -136,6 +136,14 @@ const dateOf = (value: unknown): string => {
 
 function classText(board: Board, s: EditorSlot, leave?: "section" | "teacher" | "room"): string {
   const c = board.courses.get(s.course)!
+  // Lab batches and combined classes: who teaches which part where
+  if (c.link) {
+    const rooms = roomsOf(s)
+    const parts = c.link.parts.map((p, i) =>
+      [c.partSubjects?.[i] ?? c.partNames?.[i] ?? "?", p.batch, leave !== "teacher" ? `by ${board.teacherName(p.facultyId)}` : null, leave !== "room" && rooms[i] ? `in ${board.roomName(rooms[i])}` : null].filter(Boolean).join(" "),
+    )
+    return `${c.subjectName}${leave !== "section" ? `, ${c.sectionName}` : ""} (${parts.join(" / ")})${s.locked ? " (locked)" : ""}`
+  }
   const parts = [c.subjectName]
   if (leave !== "section") parts.push(c.sectionName)
   if (leave !== "teacher") parts.push(teachersOf(s, c).map(board.teacherName).join(" + "))
@@ -199,7 +207,7 @@ async function findProblems(desk: Desk): Promise<Answer> {
   return { text: lines.length > 0 ? lines.join("\n") : "Nothing to fix: no rule is broken, every class has a time, and nobody waits three periods or more on a day." }
 }
 
-async function getTimetable(desk: Desk, input: { kind: string; name: string }): Promise<Answer> {
+async function getTimetable(desk: Desk, input: { kind: string; name: string; day?: string }): Promise<Answer> {
   const { board, week } = await desk.board()
   const of = input.kind === "class" ? pick(await desk.sections(), input.name, "class") : input.kind === "teacher" ? pick(board.problem.faculty, input.name, "teacher") : pick(await desk.rooms(), input.name, "room")
   const leave = input.kind === "class" ? "section" : (input.kind as "teacher" | "room")
@@ -208,15 +216,32 @@ async function getTimetable(desk: Desk, input: { kind: string; name: string }): 
     return (input.kind === "class" ? sectionsOf(c) : input.kind === "teacher" ? teachersOf(s, c) : roomsOf(s)).includes(of.id)
   })
   const elsewhere = input.kind === "teacher" ? board.problem.busyFaculty[of.id] : input.kind === "room" ? board.problem.busyRooms[of.id] : undefined
-  const lines = [`${of.name}${"capacity" in of ? ` (${of.capacity} seats, ${of.room_type})` : ""}:`]
+  // The model cannot know how long a day is, so the periods and the free ones are spelled out
+  const times = week.periods.map((p, i) => `P${i + 1} ${startOf(week, i + 1)}–${endOf(week, i + 1)}${week.breaks.some((b) => b.after === i + 1) ? ` [${week.breaks.find((b) => b.after === i + 1)!.name}]` : ""}`)
+  const lines = [`Periods: ${times.join(", ")}.`, `${of.name}${"capacity" in of ? ` (${of.capacity} seats, ${of.room_type})` : ""}:`]
+  const only = input.day ? dayOf(input.day) : null
   for (let d = 0; d < board.days; d++) {
-    if (Math.max(week.days[d], week.lateDays[d]) === 0) continue
+    if (only !== null && d !== only) continue
+    const last = "year_level" in of ? lastPeriod(week, d, Number(of.year_level)) : Math.max(week.days[d] || 0, week.lateDays[d] || 0)
+    if (last === 0) {
+      lines.push(`- ${WEEK_DAYS[d]}: no classes`)
+      continue
+    }
+    const busy = new Set<number>()
     const here = [
-      ...own.filter((s) => s.day === d).map((s) => ({ p: s.start, text: `${periodText(s.start, s.start + s.length - 1)} ${classText(board, s, leave)}` })),
-      ...Object.entries(elsewhere ?? {}).filter(([k]) => k.startsWith(`${d}-`)).map(([k, who]) => ({ p: Number(k.slice(2)), text: `P${k.slice(2)} with ${who} (other timetable)` })),
+      ...own.filter((s) => s.day === d).map((s) => {
+        for (let p = s.start; p < s.start + s.length; p++) busy.add(p)
+        return { p: s.start, text: `${periodText(s.start, s.start + s.length - 1)} ${classText(board, s, leave)}` }
+      }),
+      ...Object.entries(elsewhere ?? {}).filter(([k]) => k.startsWith(`${d}-`)).map(([k, who]) => {
+        busy.add(Number(k.slice(2)))
+        return { p: Number(k.slice(2)), text: `P${k.slice(2)} with ${who} (other timetable)` }
+      }),
     ].sort((a, b) => a.p - b.p)
-    lines.push(`- ${WEEK_DAYS[d]}: ${here.length ? here.map((h) => h.text).join("; ") : "nothing"}`)
+    const free = Array.from({ length: last }, (_, i) => i + 1).filter((p) => !busy.has(p))
+    lines.push(`- ${WEEK_DAYS[d]} (P1–P${last}): ${here.length ? here.map((h) => h.text).join("; ") : "nothing"}. Free: ${free.length ? free.map((p) => `P${p}`).join(", ") : "none"}`)
   }
+  if (only !== null && only >= board.days) lines.push(`- ${WEEK_DAYS[only]}: no classes`)
   return { text: lines.join("\n") }
 }
 
@@ -238,14 +263,20 @@ async function findFree(desk: Desk, input: { kind: string; day: string; period: 
 }
 
 /** The placed class a person describes, by subject, class and time */
-async function findClass(desk: Desk, input: { class: string; subject: string; day: string; period: number }) {
+async function findClass(desk: Desk, input: { class: string; subject: string; day?: string; period?: number }) {
   const { board } = await desk.board()
   const section = pick(await desk.sections(), input.class, "class")
-  const d = dayOf(input.day)
   const own = [...board.slots.values()].filter((s) => sectionsOf(board.courses.get(s.course)!).includes(section.id))
-  const here = own.filter((s) => s.day === d && s.start <= input.period && input.period < s.start + s.length)
   const named = (s: EditorSlot) => board.courses.get(s.course)!
   const key = String(input.subject ?? "").toLowerCase()
+  // Without a time, any period of the subject: where it could go is the same question for each
+  if (!input.day || !input.period) {
+    const any = own.filter((s) => key && (named(s).subjectName.toLowerCase().includes(key) || named(s).subjectCode.toLowerCase().includes(key))).sort((a, b) => a.day - b.day || a.start - b.start)
+    if (any.length === 0) throw new ToolProblem(`${section.name} has no subject called "${input.subject}". Give its day and period.`)
+    return { slot: any[0], board }
+  }
+  const d = dayOf(input.day)
+  const here = own.filter((s) => s.day === d && s.start <= input.period! && input.period! < s.start + s.length)
   const slot = here.find((s) => !key || named(s).subjectName.toLowerCase().includes(key) || named(s).subjectCode.toLowerCase().includes(key)) ?? (here.length === 1 && !key ? here[0] : undefined)
   if (slot) return { slot, board }
   const same = own.filter((s) => key && (named(s).subjectName.toLowerCase().includes(key) || named(s).subjectCode.toLowerCase().includes(key)))
@@ -254,9 +285,17 @@ async function findClass(desk: Desk, input: { class: string; subject: string; da
   )
 }
 
-async function classMoves(desk: Desk, input: { class: string; subject: string; day: string; period: number }): Promise<Answer> {
+async function classMoves(desk: Desk, input: { class: string; subject: string; day: string; period: number; to_day?: string; to_period?: number }): Promise<Answer> {
   const { slot, board } = await findClass(desk, input)
   const all = [...board.targets(slot).values()]
+  // One time asked about: say exactly what that time does or why it cannot be used
+  let asked: string[] = []
+  if (input.to_day && input.to_period) {
+    const d = dayOf(input.to_day)
+    const t = all.find((x) => x.day === d && x.start === input.to_period)
+    const label = placeLabel(d, input.to_period, slot.length)
+    asked = [!t ? `${label}: there is no such period.` : t.slots.length > 0 ? `${label} is possible (${t.kind}): ${t.notes.join("; ") || "no side effects"}.` : `${label} is not possible: ${[...new Set(t.notes)].join("; ") || "it is blocked"}.`]
+  }
   const good = all.filter((t) => t.slots.length > 0).sort((a, b) => a.penalty - b.penalty)
   const why = new Map<string, number>()
   for (const t of all) if (t.kind === "blocked") for (const n of new Set(t.notes)) why.set(n, (why.get(n) || 0) + 1)
@@ -264,6 +303,7 @@ async function classMoves(desk: Desk, input: { class: string; subject: string; d
   return {
     text: [
       `${classText(board, slot)}, now ${placeLabel(slot.day, slot.start, slot.length)}:`,
+      ...asked,
       ...(good.length > 0 ? good.slice(0, 8).map((t) => `- ${placeLabel(t.day, t.start, slot.length)} (${kind[t.kind]}): ${t.notes.join("; ")}`) : ["- It cannot move anywhere."]),
       `${good.length} of ${all.length} times are possible. Most common reasons against the others: ${[...why].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t, n]) => `${t} (${n})`).join("; ") || "none"}.`,
     ].join("\n"),
@@ -418,9 +458,9 @@ const THE_CLASS = { class: str("Class name, e.g. CSE-A"), subject: str("Subject 
 export const TOOLS: Tool[] = [
   { name: "overview", doing: "Looking at the department", description: "State of the department and of the timetable being worked on: missing classes, broken rules, idle periods, coming holidays.", properties: {}, required: [], run: overview },
   { name: "find_problems", doing: "Checking the timetable", description: "Everything worth fixing in the timetable: broken rules, classes without a time, long waits of classes and teachers.", properties: {}, required: [], run: findProblems },
-  { name: "get_timetable", doing: "Reading a timetable", description: "The week of one class, teacher or room, with classes of other departments.", properties: { kind: { type: "string", enum: ["class", "teacher", "room"] }, name: str("Name or code") }, required: ["kind", "name"], run: getTimetable },
+  { name: "get_timetable", doing: "Reading a timetable", description: "The week of one class, teacher or room, with classes of other departments and the free periods of each day.", properties: { kind: { type: "string", enum: ["class", "teacher", "room"] }, name: str("Name or code"), day: { ...DAY, description: "Only this day; leave out for the whole week" } }, required: ["kind", "name"], run: getTimetable },
   { name: "find_free", doing: "Looking for who and what is free", description: "Teachers or rooms that are free at a weekly time. For a teacher who is away on a date use day_report instead, which ranks who can cover.", properties: { kind: { type: "string", enum: ["teacher", "room"] }, day: DAY, period: num("First period"), length: num("Periods in a row, default 1"), seats: num("Rooms only: least seats"), room_type: { type: "string", enum: ["theory", "lab"] } }, required: ["kind", "day", "period"], run: findFree },
-  { name: "class_moves", doing: "Trying every time of the week", description: "Where one class could move, best first, what each move does to others, and why other times are impossible.", properties: THE_CLASS, required: ["class", "subject", "day", "period"], run: classMoves },
+  { name: "class_moves", doing: "Trying every time of the week", description: "Where one class could move, best first, what each move does to others, and why other times are impossible. Give to_day and to_period to check one time.", properties: { ...THE_CLASS, day: { ...DAY, description: "Day it is on now; may be left out if the subject is given" }, period: num("Period it is in now; may be left out if the subject is given"), to_day: { ...DAY, description: "Only to check one time: its day" }, to_period: num("Only to check one time: its first period") }, required: ["class", "subject"], run: classMoves },
   { name: "teacher_workload", doing: "Adding up workloads", description: "Periods, idle periods and late classes of every teacher, and how evenly they are shared.", properties: {}, required: [], run: workload },
   { name: "day_report", doing: "Looking at the day", description: "One date: holidays, who is away, which classes need cover and the best teachers for each.", properties: { date: str("YYYY-MM-DD") }, required: ["date"], run: dayReport },
   { name: "check_feasibility", doing: "Asking the solver for a proof", description: "Proves whether classes can be scheduled at all with their subjects, teachers and rooms and, if not, names the contradiction and the cheapest fix. Does not need a timetable. Takes up to a minute.", properties: { classes: { type: "array", items: { type: "string" }, description: "Class names; empty for the whole department" } }, required: ["classes"], run: feasibility },

@@ -55,7 +55,15 @@ Department administrator, **Assistant**. The buttons at the top answer common qu
 
 It reads the same data and uses the same checks as the rest of the app. When it suggests a change it shows a card, and **nothing changes until you press Apply**. The change is then checked again. A moved class goes into a draft, which you publish yourself.
 
-Limits: 60 written questions per person and day. It can be wrong in what it writes, so check important answers on the page it links to.
+Each question is answered in the cheapest of three ways, shown in small text under the answer:
+
+| Under the answer | What happened | Requests to Groq |
+|---|---|---|
+| Answered without AI | A common question ("rooms free on Thu P6 with 60 seats", "timetable of CSE-A on Monday", "who is absent today", "who teaches most", "any clashes") was recognised by its words, and the app answered it. | 0 |
+| AI chose what to look up | The AI only picked the check and its inputs. The reply is the app's own result, so every fact in it comes from the app. | 1 |
+| AI explained | The question asks why, compares, picks one fact out of a longer result, or is in another language (Hindi or Telugu, also in English letters). The AI then reads the results and writes the answer. | 2 to 3 |
+
+Limits: 60 written questions to the AI per person and day; answers without AI do not count. When the AI writes the answer itself it can be wrong, so check important answers on the page it links to.
 
 **What is sent to Groq:** the question, and the names of teachers, classes, subjects and rooms that it looks up. **What is not:** emails, phone numbers and reasons for leave.
 
@@ -68,4 +76,19 @@ Do this in order.
 3. Deploy the app, and deploy `ilp-solver` again.
 4. For written questions to the assistant, create a key at [console.groq.com](https://console.groq.com/keys) and set it as `GROQ_API_KEY` where the app is hosted (Vercel → Settings → Environment Variables). On your own computer, put it in `.env.local`. Without the key, the buttons still work.
 
-The assistant uses the open model `openai/gpt-oss-120b` on Groq, through Groq's OpenAI-compatible chat API. When that model's limit is reached, `openai/gpt-oss-20b` answers instead. The app itself runs the conversation, because a person has to approve each change. Groq's free plan allows only a limited number of requests a day, and one question can take several requests. For daily use by several departments, a paid Groq plan is safer.
+The assistant uses the open model `openai/gpt-oss-120b` on Groq, through Groq's OpenAI-compatible chat API. When that model's limit is reached, `openai/gpt-oss-20b` answers instead. The app itself runs the conversation, because a person has to approve each change. The three levels are in `lib/assistant/match.ts` (recognising common questions, and deciding which questions need explaining) and `lib/assistant/chat.ts`. Setting `ASSISTANT_MODE=loop` switches back to the plain loop, where the AI always writes the answer; this is only for comparison.
+
+Groq's free plan allows about 8,000 tokens a minute and 100 requests a day for each model. Choosing a tool is capped at 1,000 tokens with low reasoning; explaining at 3,000 with medium reasoning. Groq now and then rejects a tool call the model produced itself ("Failed to parse tool call arguments"); the assistant then asks again, at most twice. When both models are over that minute's limit and Groq says to retry within 25 seconds, the assistant waits, at most twice, and shows "Waiting a few seconds for the AI service". For daily use by several departments, a paid Groq plan is safer.
+
+**Comparison, 21 December 2026.** The same 20 questions were asked of the test department on the live database, once with the plain loop and once with the three levels: 8 everyday lookups, 4 about moving classes, a repair, a proof, 4 that need an explanation, one prepared change, one in Hindi written in English letters, a greeting and an unrelated question.
+
+| | Plain loop | Three levels |
+|---|---|---|
+| Answered without AI | 0 | 8 |
+| AI chose what to look up | — | 7 |
+| AI explained | 20 | 5 |
+| Requests to Groq, all 20 questions | 40 | 25 (17 planned; the rest were Groq's own retries and fallbacks) |
+| Median time to answer | 2.8 s | 2.3 s |
+| Correct answers | 15 of 20 | 20 of 20 |
+
+The plain loop's mistakes: it named one of two teachers with the most periods; it answered an English question in Hindi; it added a teacher and room clash that does not exist; it said who teaches OOP Lab wrongly (partly because the timetable tool did not yet say which batch teacher teaches which lab, fixed since for both); and it answered an unrelated question. Three of the twenty three-level answers are from a rerun after the last two fixes (looking up more instead of guessing, and a retried Groq error).

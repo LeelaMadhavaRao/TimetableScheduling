@@ -32,6 +32,8 @@ export interface EditorCourse {
   link?: Activity
   /** Short name of each part, e.g. "DBMSL · Batch 1" */
   partNames?: string[]
+  /** Full subject name of each part */
+  partSubjects?: string[]
 }
 
 export interface EditorSlot {

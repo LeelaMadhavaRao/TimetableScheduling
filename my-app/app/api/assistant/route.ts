@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
-import { chat, type AssistantEvent, type ChatMessage } from "@/lib/assistant/chat"
+import { answerLocally, chat, planLocally, type AssistantEvent, type ChatMessage } from "@/lib/assistant/chat"
 import { Desk, QUICK, ToolProblem } from "@/lib/assistant/tools"
 import { SETUP_027 } from "@/lib/college-server"
 import { getCurrentDepartmentAdmin, getServiceClient, needsMigration } from "@/lib/server"
 
 // The scheduling assistant. GET lists the timetables it can work on. POST { quick } answers a
-// button directly; POST { messages } asks the language model (Groq) and streams the answer, one JSON event a line.
+// button directly; POST { messages } streams the answer, one JSON event a line: common questions are
+// answered without the language model, the rest through Groq (see chat.ts for the three levels).
 
 export const maxDuration = 120
 
@@ -59,7 +60,9 @@ export async function POST(request: NextRequest) {
 
     const history = readHistory(body.messages)
     if (!history) return fail("Write a question", 400)
-    const { data: asked, error } = await getServiceClient().rpc("count_assistant_question", { p_user: admin.id })
+    // Level 1 needs no model, so it does not count towards the daily questions
+    const plan = await planLocally(desk, history)
+    const { data: asked, error } = plan ? { data: 0, error: null } : await getServiceClient().rpc("count_assistant_question", { p_user: admin.id })
     if (error) return needsMigration(error) || error.code === "PGRST202" ? fail(SETUP_027, 503) : fail("The assistant could not be started", 500)
     if (asked > QUESTIONS_A_DAY) return fail(`You have asked ${QUESTIONS_A_DAY} questions today. The buttons still work; questions are possible again tomorrow.`, 429)
 
@@ -70,7 +73,8 @@ export async function POST(request: NextRequest) {
         const send = (e: AssistantEvent) => {
           if (!abort.signal.aborted) controller.enqueue(encoder.encode(`${JSON.stringify(e)}\n`))
         }
-        await chat(desk, history, send, abort.signal)
+        if (plan) await answerLocally(desk, plan, send)
+        else await chat(desk, history, send, abort.signal)
         if (!abort.signal.aborted) controller.close()
       },
       // The person pressed Stop or left the page: do not go on paying for the answer
